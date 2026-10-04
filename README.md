@@ -72,6 +72,7 @@
 |---|---|
 | 时间线 | 按日期分组的列表，置顶条目独立成组 |
 | 日历视图 | 月历 + 当日日记，有记录的日期带圆点 |
+| 全屏大日历 | 铺满整个视口的整月视图，**每格直接显示当天的日记标题、天气与心情**；点格子看当天全部日记，`←` `→` 切月份、`↑` `↓` 切年份、`T` 回到今天 |
 | 多日记本 | 增删改查，删除日记本不会删日记 |
 | 标签 | 增删改查 + 侧栏筛选 + 自动配色 |
 | 心情 / 天气 | 快捷记录，写进 Frontmatter |
@@ -198,6 +199,8 @@ wordcount: 328
 | `Esc` | 关闭弹层 / 退出专注模式 |
 | `Tab` | 编辑区内插入两个空格 |
 
+大日历打开后由它自己接管键盘：`←` `→` 切换月份，`↑` `↓` 切换年份，`T` 回到今天，`Esc` 关闭。
+
 ---
 
 ## 项目结构
@@ -210,7 +213,8 @@ wordcount: 328
 ├── css/
 │   ├── base.css          # 设计令牌、重置、亮暗主题
 │   ├── layout.css        # 三栏布局、可拖拽栏宽、专注模式
-│   ├── components.css    # 按钮、胶囊、卡片、日历、热力图、弹窗、Toast
+│   ├── components.css    # 按钮、胶囊、卡片、列表行、表单、弹窗、Toast
+│   ├── calendar.css      # 小日历、写作热力图、进度环、全屏大日历
 │   └── markdown.css      # 编辑区与预览区排版
 ├── js/
 │   ├── app.js            # 入口：引导流程、事件编排、全局快捷键
@@ -225,6 +229,7 @@ wordcount: 328
 │   ├── editor.js         # 编辑区
 │   ├── images.js         # 图片管线
 │   ├── list.js           # 时间线 / 日历 / 回收站
+│   ├── bigcalendar.js    # 全屏大日历模式
 │   ├── sidebar.js        # 侧边栏
 │   ├── search.js         # 全文搜索
 │   ├── insights.js       # 那年今日 / 热力图 / 随机回顾
@@ -267,8 +272,8 @@ npm test           # 跑全部检查
 
 | 脚本 | 检查内容 |
 |---|---|
-| `tests/syntax.mjs` | 21 个模块语法可解析 · 依赖图从入口完全可达且无孤儿 · `index.html` 引用的资源全部存在 · **零网络审计**（禁止 `fetch` / `XMLHttpRequest` / WebSocket / 外部 `src`·`href` / CSS `url(http`）· **依赖数量审计**（`dependencies` 必须为空）· 仓库文件完整性 |
-| `tests/smoke.mjs` | 渲染器（含 XSS 与危险 URL 拦截）· Frontmatter 往返 · 工具函数 · 存储抽象层（含 `readText` fallback 语义回归）· 领域层（新建 / 改名重命名 / 置顶排序 / 软删除还原 / 版本历史 / 模板 / 标签统计） |
+| `tests/syntax.mjs` | 22 个模块语法可解析 · 依赖图从入口完全可达且无孤儿 · `index.html` 引用的资源全部存在（含 CSS 漏引检测）· **零网络审计**（禁止 `fetch` / `XMLHttpRequest` / WebSocket / 外部 `src`·`href` / CSS `url(http`）· **依赖数量审计**（`dependencies` 必须为空）· 仓库文件完整性 |
+| `tests/smoke.mjs` | 渲染器（含 XSS 与危险 URL 拦截）· Frontmatter 往返 · 工具函数 · 存储抽象层（含 `readText` fallback 语义回归）· 领域层（新建 / 改名重命名 / 置顶排序 / 软删除还原 / 版本历史 / 模板 / 标签统计）· 大日历网格计算（跨月边界、同天归组与排序、统计口径） |
 
 浏览器专属的部分（File System Access API、`createImageBitmap`、DOM 交互）不在自动化覆盖范围内，需要手工验证。
 

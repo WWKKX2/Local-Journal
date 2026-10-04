@@ -41,6 +41,11 @@ function mount() {
     }),
   ]);
 
+  refs.bigCalBtn = el('button', {
+    class: 'iconbtn', type: 'button', 'data-tip': '大日历',
+    html: icon('grid', 16), onclick: () => bus.emit(EV.BIGCAL),
+  });
+
   refs.newBtn = el('button', {
     class: 'iconbtn', type: 'button', 'data-tip': '新建日记  ⌘N',
     html: icon('plus', 17), onclick: () => bus.emit(EV.NEW),
@@ -62,7 +67,7 @@ function mount() {
   });
 
   const head = el('div', { class: 'listpane__head' }, [
-    el('div', { class: 'listpane__title-row' }, [refs.title, el('div', { class: 'listpane__tools' }, [refs.viewSeg, refs.newBtn])]),
+    el('div', { class: 'listpane__title-row' }, [refs.title, el('div', { class: 'listpane__tools' }, [refs.bigCalBtn, refs.viewSeg, refs.newBtn])]),
     el('div', { class: 'searchbox' }, [el('span', { class: 'searchbox__icon', html: icon('search', 15) }), refs.searchInput, refs.searchClear]),
   ]);
 

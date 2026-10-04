@@ -1,0 +1,371 @@
+/* ==========================================================================
+   calendar.css — 日历类可视化
+   小日历（列表栏内）/ 写作热力图 / 进度环 / 全屏大日历
+   ========================================================================== */
+
+/* ========================= 小日历（列表栏内） ========================= */
+
+.cal { padding: 4px 6px 12px; }
+
+.cal__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 10px;
+}
+.cal__month {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.cal__nav { margin-left: auto; display: flex; gap: 2px; }
+
+.cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+
+.cal__dow {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+  padding-bottom: 6px;
+}
+
+.cal__day {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+  transition: background var(--ease), color var(--ease);
+}
+.cal__day:hover { background: var(--bg-hover); }
+.cal__day.is-out { color: var(--text-3); opacity: 0.45; }
+.cal__day.is-today { color: var(--accent); font-weight: 700; }
+.cal__day.is-selected { background: var(--accent); color: #fff; font-weight: 600; }
+.cal__day.is-selected .cal__dot { background: #fff !important; }
+
+.cal__dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.cal__dots { display: flex; gap: 2px; height: 4px; }
+
+/* ========================= 写作热力图 ========================= */
+
+.heat {
+  display: flex;
+  gap: 3px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.heat__col { display: flex; flex-direction: column; gap: 3px; }
+.heat__cell {
+  width: 11px; height: 11px;
+  border-radius: 2.5px;
+  background: var(--bg-input);
+  transition: transform var(--ease);
+}
+.heat__cell:hover { transform: scale(1.35); }
+.heat__cell[data-lv="1"] { background: rgba(0, 122, 255, 0.28); }
+.heat__cell[data-lv="2"] { background: rgba(0, 122, 255, 0.50); }
+.heat__cell[data-lv="3"] { background: rgba(0, 122, 255, 0.72); }
+.heat__cell[data-lv="4"] { background: var(--accent); }
+[data-theme="dark"] .heat__cell[data-lv="1"] { background: rgba(10, 132, 255, 0.30); }
+[data-theme="dark"] .heat__cell[data-lv="2"] { background: rgba(10, 132, 255, 0.52); }
+[data-theme="dark"] .heat__cell[data-lv="3"] { background: rgba(10, 132, 255, 0.76); }
+
+/* ========================= 进度环 ========================= */
+
+.ring { display: grid; place-items: center; position: relative; }
+.ring__svg { transform: rotate(-90deg); }
+.ring__track { stroke: var(--divider-strong); }
+.ring__value {
+  stroke: var(--accent);
+  transition: stroke-dashoffset 400ms cubic-bezier(0.2, 0, 0, 1);
+}
+.ring__label {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+/* ==========================================================================
+   全屏大日历
+   铺满整个视口，每格展示当天的标题、天气与心情
+   ========================================================================== */
+
+.bigcal {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-main);
+  animation: bigcal-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes bigcal-in {
+  from { opacity: 0; transform: scale(0.99); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- 顶栏 ---------- */
+
+.bigcal__head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.bigcal__title {
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bigcal__sub {
+  font-size: 12.5px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  margin-top: 4px;
+}
+
+.bigcal__spacer { flex: 1 1 auto; }
+
+.bigcal__nav {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--bg-input);
+}
+.bigcal__nav .iconbtn:hover { background: var(--bg-active); }
+.bigcal__nav .btn { background: transparent; }
+.bigcal__nav .btn:hover { background: var(--bg-elevated); }
+
+.bigcal__vsep {
+  width: 1px;
+  height: 20px;
+  background: var(--divider-strong);
+  flex: 0 0 auto;
+}
+
+/* ---------- 主体 ---------- */
+
+.bigcal__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 12px 20px 16px;
+}
+
+.bigcal__dow {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  padding-bottom: 8px;
+}
+.bigcal__dow span {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
+.bigcal__dow span.is-weekend { color: var(--text-2); }
+
+.bigcal__grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+  background: var(--divider);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+/* ---------- 单元格 ---------- */
+
+.bigcal__cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  min-width: 0;
+  padding: 7px 9px;
+  background: var(--bg-main);
+  text-align: left;
+  overflow: hidden;
+  transition: background var(--ease);
+}
+.bigcal__cell:hover { background: var(--bg-hover); }
+.bigcal__cell:active { background: var(--bg-active); }
+
+.bigcal__cell.is-out { background: var(--bg-list); }
+.bigcal__cell.is-out .bigcal__daynum { color: var(--text-3); opacity: 0.55; }
+.bigcal__cell.is-out .bigcal__item { opacity: 0.5; }
+
+.bigcal__top {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bigcal__daynum {
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-1);
+  line-height: 1;
+}
+
+.bigcal__cell.is-today .bigcal__daynum {
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  margin: -4px 0 -4px -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+
+.bigcal__emoji {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 13px;
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+/* ---------- 条目列表 ---------- */
+
+.bigcal__list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bigcal__item {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-1);
+}
+
+.bigcal__item::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.5;
+  transform: translateY(-2px);
+}
+.bigcal__item.is-pinned::before { background: var(--mood); opacity: 1; }
+
+.bigcal__item-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bigcal__more {
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  color: var(--text-3);
+  padding-left: 9px;
+}
+
+.bigcal__hint {
+  margin-top: auto;
+  font-size: 11.5px;
+  color: var(--text-3);
+  opacity: 0;
+  transition: opacity var(--ease);
+}
+.bigcal__cell:hover .bigcal__hint { opacity: 1; }
+
+/* ---------- 底栏 ---------- */
+
+.bigcal__foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding-top: 11px;
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.bigcal__foot-keys {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+/* ---------- 日详情气泡 ---------- */
+
+.bigcal__pop {
+  width: 236px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.bigcal__pop-date {
+  padding: 5px 9px 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.bigcal__pop .menu-item span.grow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 窄屏 ---------- */
+
+@media (max-width: 900px) {
+  .bigcal__head { flex-wrap: wrap; row-gap: 10px; }
+  .bigcal__cell { padding: 5px 6px; }
+  .bigcal__item { font-size: 11.5px; }
+  .bigcal__emoji { display: none; }
+  .bigcal__foot-keys { display: none; }
+}

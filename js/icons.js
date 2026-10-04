@@ -53,6 +53,8 @@ const P = {
   smile: 'M12 3.6a8.4 8.4 0 1 0 0 16.8 8.4 8.4 0 0 0 0-16.8zM8.6 14.4a4.4 4.4 0 0 0 6.8 0M9.2 9.6h.01M14.8 9.6h.01',
   chevronLeft: 'M14.6 6L8.6 12l6 6',
   chevronRight: 'M9.4 6l6 6-6 6',
+  chevronsLeft: 'M11.4 6.4L5.8 12l5.6 5.6M18 6.4L12.4 12l5.6 5.6',
+  chevronsRight: 'M12.6 6.4L18.2 12l-5.6 5.6M6 6.4L11.6 12 6 17.6',
   chevronDown: 'M6 9.6l6 6 6-6',
   chevronUp: 'M6 14.4l6-6 6 6',
   more: 'M6 12h.01M12 12h.01M18 12h.01',

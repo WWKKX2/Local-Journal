@@ -45,6 +45,7 @@ export const EV = {
   WIKILINK: 'wikilink:open',
   FOCUS: 'focus:toggle',
   RELOAD: 'entry:reload',
+  BIGCAL: 'bigcal:toggle',
 };
 
 export const state = {
@@ -59,6 +60,7 @@ export const state = {
   view: 'timeline',           // timeline | calendar | trash
   focus: false,
   drawer: 'closed',
+  bigcalOpen: false,
 
   /* 筛选 */
   activeNotebook: 'all',

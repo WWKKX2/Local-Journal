@@ -48,20 +48,40 @@ js/
 ├── adapters/         # 具体存储实现（fsa / memory），只被 storage.js 引用
 ├── library.js        # 领域层：条目 CRUD、assets、回收站、版本历史
 ├── markdown.js       # 渲染器 + 工具栏语法插入
-├── <feature>.js      # 各界面模块（editor / list / sidebar / search / insights / ...）
+├── <feature>.js      # 各界面模块（editor / list / sidebar / bigcalendar / search / insights / ...）
 ├── dialogs.js        # 通用弹层
 ├── icons.js          # 内联 SVG 图标
 └── utils.js          # 无状态的纯函数工具
 ```
 
+CSS 同样按关注点分：
+
+```
+css/
+├── base.css          # 设计令牌、重置、亮暗主题
+├── layout.css        # 三栏布局、可拖拽栏宽、专注模式
+├── components.css    # 通用交互控件（按钮、胶囊、卡片、列表行、表单、弹窗、Toast）
+├── calendar.css      # 日历类可视化（小日历、热力图、进度环、全屏大日历）
+└── markdown.css      # 编辑区与预览区排版
+```
+
+新增样式文件后记得在 `index.html` 里加 `<link>`——`tests/syntax.mjs` 会检查有没有漏引。
+
 几条实践约定：
 
-1. **单个文件不超过 400 行。** 超了就按职责拆。
+1. **文件长度。** JS 模块目标 400 行以内，硬上限 600 行，超了就按职责拆。
+   CSS 按关注点分文件（`base` / `layout` / `components` / `calendar` / `markdown`），
+   不设行数上限——样式是线性的，行数不是可读性瓶颈，混关注点才是。
+
+   > 目前两个文件偏大，是已知待拆项：`css/components.css`（约 670 行）、
+   > `js/editor.js`（约 550 行）。改动这两个文件时如果顺手，欢迎拆一下。
 2. **模块间不直接调用，优先走事件总线。** 例如编辑器要删除当前日记，是 `bus.emit(EV.ACTION_DELETE)`，由 `app.js` 统一处理，而不是让 `editor.js` 去 import `app.js`。
 3. **共享状态只在 `store.js` 里。** 改完 state 后 emit 对应事件，订阅者自行重渲染。
 4. **不要在模块顶层碰 DOM。** 所有 DOM 操作放在 `mount()` 之类的函数里，由 `app.js` 调用。
 5. **不要新增全局变量。** 需要跨模块的用 `bus`。
 6. **注释写「为什么」，不写「是什么」。** 代码本身能说明在做什么。
+7. **纯逻辑尽量导出成纯函数。** 例如 `bigcalendar.js` 的 `buildMonthGrid()` 不碰 DOM，
+   所以能在 Node 里直接单测。把计算和渲染分开，测试成本会低很多。
 
 ---
 

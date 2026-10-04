@@ -12,6 +12,7 @@ import { Sidebar } from './sidebar.js';
 import { Insights } from './insights.js';
 import { Settings } from './settings.js';
 import { Versions } from './versions.js';
+import { BigCalendar } from './bigcalendar.js';
 import { openTemplatePicker } from './templates.js';
 import { exportEntryMarkdown, exportEntryHTML } from './transfer.js';
 import { findByTitle } from './search.js';
@@ -141,6 +142,7 @@ async function start() {
   Editor.mount();
   Editor.clear();
   Editor.setMode(prefs.mode || 'split');
+  BigCalendar.mount();
 
   wire();
   initResizers();
@@ -185,6 +187,8 @@ function wire() {
 
   bus.on(EV.FOCUS, () => toggleFocus());
   bus.on(EV.WIKILINK, (title) => openWikilink(title));
+
+  bus.on(EV.BIGCAL, () => { BigCalendar.toggle(); Sidebar.render(); });
 
   bus.on(EV.RELOAD, (entry) => {
     state.activeId = null;
@@ -308,6 +312,8 @@ function startDrag(e, handle) {
 
 document.addEventListener('keydown', (e) => {
   if (!state.ready) return;
+  // 全屏大日历打开时由它自己接管键盘
+  if (state.bigcalOpen) return;
   const mod = e.metaKey || e.ctrlKey;
   const tag = (e.target.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea';

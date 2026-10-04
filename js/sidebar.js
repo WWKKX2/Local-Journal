@@ -108,6 +108,11 @@ function renderNav() {
     onClick: () => { resetFilters(); state.pinnedOnly = true; bus.emit(EV.STATE); },
   }));
   refs.nav.append(navRow({
+    ic: 'grid', text: '大日历',
+    active: state.bigcalOpen,
+    onClick: () => bus.emit(EV.BIGCAL),
+  }));
+  refs.nav.append(navRow({
     ic: 'shuffle', text: '随机回顾',
     onClick: () => bus.emit(EV.ACTION_RANDOM),
   }));

@@ -9,10 +9,11 @@
 
 import { render } from '../js/markdown.js';
 import {
-  parseFrontmatter, stringifyFrontmatter, countWords, excerpt, safeFilename,
+  parseFrontmatter, stringifyFrontmatter, countWords, excerpt, safeFilename, toISODate,
 } from '../js/utils.js';
 import { Storage } from '../js/storage.js';
 import { Library } from '../js/library.js';
+import { buildMonthGrid } from '../js/bigcalendar.js';
 
 let pass = 0;
 const failures = [];
@@ -256,6 +257,47 @@ ok('自定义模板保存', Library.templates.some((t) => t.name === '我的模�
 // 标签统计
 ok('allTags 汇总', Library.allTags().includes('测试'));
 ok('countByTag 计数', Library.countByTag().get('测试') === 1);
+
+/* ==========================================================================
+   7. 全屏大日历的网格计算
+   ========================================================================== */
+head('[7] 大日历网格');
+
+// 2026-10-01 是周四（2026-10-04 为周日），因此 10 月首格落在 2026-09-27（周日）
+const oct = buildMonthGrid(2026, 9, [
+  { date: '2026-10-01', title: '国庆', pinned: false, updated: '2026-10-01T09:00:00+08:00', words: 100 },
+  { date: '2026-10-01', title: '置顶的那篇', pinned: true, updated: '2026-10-01T20:00:00+08:00', words: 200 },
+  { date: '2026-10-04', title: '今天', pinned: false, updated: '2026-10-04T21:00:00+08:00', words: 300 },
+]);
+
+ok('格子数 = 周数 × 7', oct.cells.length === oct.weeks * 7, `${oct.weeks} 周 / ${oct.cells.length} 格`);
+ok('周数为 5 或 6', oct.weeks === 5 || oct.weeks === 6, String(oct.weeks));
+ok('首格是上一月的周日', oct.cells[0].iso === '2026-09-27' && oct.cells[0].inMonth === false, oct.cells[0].iso);
+ok('第 5 格是 10 月 1 日', oct.cells[4].iso === '2026-10-01' && oct.cells[4].inMonth === true, oct.cells[4].iso);
+ok('首格标记为周日', oct.cells[0].isWeekend === true);
+ok('次格不是周末', oct.cells[1].isWeekend === false);
+
+const oct1 = oct.cells.find((c) => c.iso === '2026-10-01');
+ok('同一天归组两篇', oct1.entries.length === 2, String(oct1.entries.length));
+ok('置顶条目排最前', oct1.entries[0].title === '置顶的那篇');
+ok('非置顶按更新时间升序', oct1.entries[1].title === '国庆');
+
+ok('本月篇数统计', oct.monthCount === 3, String(oct.monthCount));
+ok('本月字数统计', oct.monthWords === 600, String(oct.monthWords));
+ok('跨月格子不计入统计', oct.cells.filter((c) => !c.inMonth).every((c) => c.entries.length === 0));
+
+ok('覆盖到月末 10-31', oct.cells.some((c) => c.iso === '2026-10-31' && c.inMonth));
+ok('无日记的格子 entries 为空数组', oct.cells.every((c) => Array.isArray(c.entries)));
+
+const empty = buildMonthGrid(2026, 9, []);
+ok('空数据月统计为 0', empty.monthCount === 0 && empty.monthWords === 0);
+ok('空数据仍有完整格子', empty.cells.length === empty.weeks * 7);
+
+const now = new Date();
+const cur = buildMonthGrid(now.getFullYear(), now.getMonth(), []);
+const todayCell = cur.cells.find((c) => c.isToday);
+ok('今天被正确标记且唯一', !!todayCell && todayCell.iso === toISODate()
+  && cur.cells.filter((c) => c.isToday).length === 1);
 
 /* ==========================================================================
    结果

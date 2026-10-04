@@ -116,6 +116,14 @@ for (const r of refs) {
   ok(`资源存在 ${r}`, fs.existsSync(path.resolve(ROOT, r)));
 }
 
+// 拆分 CSS 后容易出现「写了文件但忘了 <link>」，这里兜底
+const cssAll = walk(path.join(ROOT, 'css'), '.css');
+const cssLinked = refs.filter((r) => r.endsWith('.css')).map((r) => path.basename(r));
+for (const f of cssAll) {
+  const base = path.basename(f);
+  ok(`样式已挂载 ${rel(f)}`, cssLinked.includes(base));
+}
+
 /* ---------- 4. 零网络审计 ---------- */
 head('[4] 零网络审计（核心约束）');
 
@@ -179,7 +187,8 @@ const REQUIRED = [
   '.github/ISSUE_TEMPLATE/feature_request.yml',
   '.github/PULL_REQUEST_TEMPLATE.md',
   'docs/architecture.svg', 'docs/REQUIREMENTS.md', 'docs/ui-preview.svg',
-  'css/base.css', 'css/layout.css', 'css/components.css', 'css/markdown.css',
+  'css/base.css', 'css/layout.css', 'css/components.css', 'css/calendar.css', 'css/markdown.css',
+  'js/bigcalendar.js',
 ];
 for (const f of REQUIRED) ok(`存在 ${f}`, fs.existsSync(path.join(ROOT, f)));
 
