@@ -1,0 +1,35 @@
+# 默认：自动识别文本文件，统一以 LF 存入仓库
+* text=auto eol=lf
+
+# 显式声明文本类型
+*.html   text
+*.css    text
+*.js     text
+*.mjs    text
+*.json   text
+*.md     text
+*.yml    text
+*.yaml   text
+*.svg    text
+*.txt    text
+
+# 二进制资源不做行尾转换
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.avif   binary
+*.ico    binary
+*.zip    binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+
+# 让 GitHub 语言统计正确识别项目构成
+*.js     linguist-language=JavaScript
+*.mjs    linguist-language=JavaScript
+
+# 压缩/生成的文件在 diff 里折叠
+vendor/*.min.js  linguist-generated=true
+vendor/*.min.js  -diff

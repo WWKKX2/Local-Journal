@@ -1,0 +1,50 @@
+# ---- 操作系统 / 编辑器 ----
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+desktop.ini
+*~
+
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+
+# ---- 运行时 / 依赖（本项目零依赖，仅为兜底） ----
+node_modules/
+.npm/
+.pnpm-store/
+yarn-error.log
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# ---- 构建产物（本项目零构建，仅为兜底） ----
+dist/
+build/
+.cache/
+.parcel-cache/
+*.tsbuildinfo
+
+# ---- 测试与调试 ----
+coverage/
+.nyc_output/
+*.log
+npm-debug.log*
+.puppeteer/
+test-results/
+
+# ---- 本地日记数据（调试时可能落在仓库里，绝不提交） ----
+MyJournal/
+my-journal/
+journal-local/
+*.journal-local/
+
+# ---- 本地工具元数据 ----
+.workbuddy-ai/

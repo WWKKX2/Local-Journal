@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 452" width="100%" role="img" aria-labelledby="archTitle archDesc">
+<title id="archTitle">本地日记本的五层架构</title>
+<desc id="archDesc">界面层、逻辑层、存储抽象层、适配器层、落盘层自上而下堆叠。存储抽象层用统一接口屏蔽了 File System Access API 与内存降级两种实现的差异。</desc>
+
+<rect width="680" height="452" rx="14" fill="#ffffff"/>
+
+<text x="40" y="26" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="13" font-weight="600" fill="#1d1d1f">本地日记本 · 分层架构</text>
+
+<!-- 1 界面层 -->
+<rect x="40" y="42" width="600" height="76" rx="12" fill="#E6F1FB" stroke="#185FA5" stroke-width="1"/>
+<text x="56" y="60" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" fill="#0C447C">界面层</text>
+<rect x="56" y="70" width="180" height="40" rx="8" fill="#ffffff" stroke="#378ADD" stroke-width="1"/>
+<text x="146" y="90" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">侧边栏 · 日记本 / 标签</text>
+<rect x="250" y="70" width="180" height="40" rx="8" fill="#ffffff" stroke="#378ADD" stroke-width="1"/>
+<text x="340" y="90" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">日记列表 · 时间线 / 日历</text>
+<rect x="444" y="70" width="180" height="40" rx="8" fill="#ffffff" stroke="#378ADD" stroke-width="1"/>
+<text x="534" y="90" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#185FA5" text-anchor="middle" dominant-baseline="central">编辑区 · 编辑 / 预览</text>
+
+<path d="M334 122 L340 130 L346 122" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- 2 逻辑层 -->
+<rect x="40" y="138" width="600" height="56" rx="12" fill="#EEEDFE" stroke="#534AB7" stroke-width="1"/>
+<text x="56" y="166" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" fill="#3C3489" dominant-baseline="central">逻辑层</text>
+<rect x="150" y="146" width="474" height="40" rx="8" fill="#ffffff" stroke="#7F77DD" stroke-width="1"/>
+<text x="166" y="166" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#534AB7" dominant-baseline="central">app.js 状态编排 · markdown.js 渲染 · editor.js 编辑 · library.js 领域逻辑</text>
+
+<path d="M334 198 L340 206 L346 198" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- 3 存储抽象 -->
+<rect x="40" y="214" width="600" height="56" rx="12" fill="#E1F5EE" stroke="#0F6E56" stroke-width="1"/>
+<text x="56" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" fill="#085041" dominant-baseline="central">存储抽象</text>
+<rect x="150" y="222" width="474" height="40" rx="8" fill="#ffffff" stroke="#1D9E75" stroke-width="1"/>
+<text x="166" y="242" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#0F6E56" dominant-baseline="central">storage.js 统一接口：listDir / readText / writeFile / deleteFile / mkdir / exists</text>
+
+<path d="M334 274 L340 282 L346 274" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- 4 适配器 -->
+<rect x="40" y="290" width="600" height="56" rx="12" fill="#FAEEDA" stroke="#BA7517" stroke-width="1"/>
+<text x="56" y="318" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" fill="#633806" dominant-baseline="central">适配器</text>
+<rect x="150" y="298" width="230" height="40" rx="8" fill="#ffffff" stroke="#EF9F27" stroke-width="1"/>
+<text x="166" y="312" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#BA7517" dominant-baseline="central">fsaAdapter</text>
+<text x="166" y="328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="11" fill="#854F0B" dominant-baseline="central">File System Access API</text>
+<rect x="394" y="298" width="230" height="40" rx="8" fill="#ffffff" stroke="#EF9F27" stroke-width="1"/>
+<text x="410" y="312" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#BA7517" dominant-baseline="central">memoryAdapter</text>
+<text x="410" y="328" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="11" fill="#854F0B" dominant-baseline="central">内存降级 · 可导出 zip</text>
+
+<path d="M334 350 L340 358 L346 350" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+<!-- 5 落盘 -->
+<rect x="40" y="366" width="600" height="56" rx="12" fill="#EAF3DE" stroke="#3B6D11" stroke-width="1"/>
+<text x="56" y="394" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" font-weight="600" fill="#27500A" dominant-baseline="central">落盘</text>
+<rect x="150" y="374" width="230" height="40" rx="8" fill="#ffffff" stroke="#97C459" stroke-width="1"/>
+<text x="166" y="388" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#3B6D11" dominant-baseline="central">本地文件夹 MyJournal/</text>
+<text x="166" y="404" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="11" fill="#3B6D11" dominant-baseline="central">.md 明文 + assets/ 图片</text>
+<rect x="394" y="374" width="230" height="40" rx="8" fill="#ffffff" stroke="#97C459" stroke-width="1"/>
+<text x="410" y="388" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="12" fill="#3B6D11" dominant-baseline="central">内存（会话内）</text>
+<text x="410" y="404" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="11" fill="#3B6D11" dominant-baseline="central">关闭即失，靠导入导出备份</text>
+
+<text x="40" y="442" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC',sans-serif" font-size="11" fill="#86868b">上层代码只依赖统一接口，完全不感知底层用的是真实文件夹还是内存。</text>
+</svg>

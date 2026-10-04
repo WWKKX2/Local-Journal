@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: 校验 · Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22]
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      # 本项目零依赖、零构建，因此没有 install / build 步骤
+      - name: 静态检查（语法 / 依赖图 / 零网络审计）
+        run: node tests/syntax.mjs
+
+      - name: 行为冒烟测试
+        run: node tests/smoke.mjs
+
+      - name: 校验依赖数量约束
+        run: |
+          node -e "
+            const pkg = require('./package.json');
+            const n = Object.keys(pkg.dependencies || {}).length;
+            if (n > 0) { console.error('运行时不应当有依赖，实际 ' + n + ' 个'); process.exit(1); }
+            console.log('✓ runtime dependencies: 0');
+          "

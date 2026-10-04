@@ -1,0 +1,210 @@
+/* ==========================================================================
+   markdown.css — 编辑区正文与 Markdown 预览排版
+   ========================================================================== */
+
+/* ========================= 编辑区 ========================= */
+
+.editor {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
+  resize: none;
+  font-family: var(--font-ui);
+  font-size: var(--content-size);
+  line-height: 1.75;
+  color: var(--text-1);
+  tab-size: 2;
+  caret-color: var(--accent);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+.editor::placeholder { color: var(--text-3); }
+
+/* ========================= 预览容器 ========================= */
+
+.md {
+  font-size: var(--content-size);
+  line-height: 1.75;
+  color: var(--text-1);
+  word-wrap: break-word;
+}
+
+/* 标题：字距 -0.02em，字重 600–700 */
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 {
+  letter-spacing: -0.02em;
+  font-weight: 650;
+  margin: 1.6em 0 0.6em;
+  line-height: 1.3;
+}
+.md > :first-child { margin-top: 0; }
+
+.md h1 { font-size: 1.72em; font-weight: 700; }
+.md h2 {
+  font-size: 1.42em;
+  padding-bottom: 0.28em;
+  border-bottom: 1px solid var(--divider);
+}
+.md h3 { font-size: 1.2em; }
+.md h4 { font-size: 1.05em; }
+.md h5 { font-size: 0.96em; color: var(--text-2); }
+.md h6 { font-size: 0.9em; color: var(--text-3); }
+
+.md p { margin: 0 0 1.05em; }
+
+.md a { color: var(--accent); }
+.md a:hover { text-decoration: underline; }
+
+.md strong { font-weight: 650; }
+.md em { font-style: italic; }
+.md del { color: var(--text-3); }
+
+.md hr {
+  border: none;
+  height: 1px;
+  background: var(--divider-strong);
+  margin: 2em 0;
+}
+
+/* ========================= 列表 ========================= */
+
+.md ul, .md ol { margin: 0 0 1.05em; padding-left: 1.5em; }
+.md li { margin: 0.28em 0; }
+.md li > ul, .md li > ol { margin: 0.28em 0 0.28em; }
+
+.md ul.tasklist { list-style: none; padding-left: 0.2em; }
+.md ul.tasklist li { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.md ul.tasklist li > ul,
+.md ul.tasklist li > ol { flex-basis: 100%; }
+.md ul.tasklist input[type="checkbox"] {
+  margin: 0.42em 0 0;
+  flex: 0 0 auto;
+  width: 15px; height: 15px;
+  accent-color: var(--accent);
+  pointer-events: none;
+}
+.md ul.tasklist li.done > span { color: var(--text-3); text-decoration: line-through; }
+
+/* ========================= 引用 ========================= */
+
+.md blockquote {
+  margin: 0 0 1.05em;
+  padding: 0.1em 0 0.1em 1.05em;
+  border-left: 3px solid var(--accent-soft);
+  color: var(--text-2);
+}
+.md blockquote > :last-child { margin-bottom: 0; }
+
+/* ========================= 代码 ========================= */
+
+.md code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  padding: 0.16em 0.4em;
+  border-radius: 5px;
+  background: var(--bg-code);
+  color: var(--text-1);
+}
+
+.md pre {
+  margin: 0 0 1.15em;
+  padding: 14px 16px;
+  border-radius: var(--radius-card);
+  background: var(--bg-code);
+  border: 1px solid var(--divider);
+  overflow-x: auto;
+  line-height: 1.6;
+}
+.md pre code {
+  padding: 0;
+  background: none;
+  font-size: 13px;
+  border-radius: 0;
+}
+
+/* ========================= 表格 ========================= */
+
+.md table {
+  width: 100%;
+  margin: 0 0 1.15em;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  display: block;
+  overflow-x: auto;
+}
+.md th, .md td {
+  padding: 8px 12px;
+  border: 1px solid var(--divider-strong);
+  text-align: left;
+}
+.md th {
+  background: var(--bg-code);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.md tr:nth-child(even) td { background: var(--bg-hover); }
+
+/* ========================= 图片 ========================= */
+
+.md img {
+  max-width: 100%;
+  border-radius: var(--radius-card);
+  margin: 0.4em 0;
+  display: block;
+  background: var(--bg-hover);
+  cursor: zoom-in;
+}
+
+/* ========================= 双向链接 ========================= */
+
+.md a.wikilink {
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 0.06em 0.34em;
+  border-radius: 5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.md a.wikilink:hover { text-decoration: none; filter: brightness(0.95); }
+
+/* ========================= 语法高亮（极简） ========================= */
+
+.hl-key { color: #AF52DE; }
+.hl-str { color: #34C759; }
+.hl-num { color: #FF9500; }
+.hl-com { color: var(--text-3); font-style: italic; }
+.hl-fn  { color: #007AFF; }
+.hl-tag { color: #FF3B30; }
+[data-theme="dark"] .hl-key { color: #BF5AF2; }
+[data-theme="dark"] .hl-str { color: #30D158; }
+[data-theme="dark"] .hl-num { color: #FF9F0A; }
+[data-theme="dark"] .hl-fn  { color: #0A84FF; }
+[data-theme="dark"] .hl-tag { color: #FF453A; }
+
+/* ========================= 图片灯箱 ========================= */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background: rgba(0, 0, 0, 0.86);
+  cursor: zoom-out;
+  animation: fade 180ms var(--ease) both;
+}
+.lightbox img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 6px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+}
+
+/* ========================= 分屏分隔 ========================= */
+
+.pane--editor { background: var(--bg-main); }
+.pane--preview { background: var(--bg-list); }
+.app[data-mode="split"] .pane--preview { background: var(--bg-main); }

@@ -1,0 +1,32 @@
+{
+  "name": "local-journal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "纯前端、零后端、零网络请求的本地 Markdown 日记本。数据是你自己文件夹里的明文 .md 文件。",
+  "type": "module",
+  "license": "MIT",
+  "author": "WWKKX2",
+  "keywords": [
+    "journal",
+    "diary",
+    "markdown",
+    "local-first",
+    "offline",
+    "no-backend",
+    "file-system-access-api",
+    "zero-dependency",
+    "no-build"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "serve": "node scripts/serve.mjs",
+    "test": "node tests/syntax.mjs && node tests/smoke.mjs",
+    "test:syntax": "node tests/syntax.mjs",
+    "test:smoke": "node tests/smoke.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

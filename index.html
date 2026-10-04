@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="description" content="纯前端、零后端、零网络请求的本地 Markdown 日记工具">
+<title>日记 · 本地 Markdown 日记</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/components.css">
+<link rel="stylesheet" href="css/markdown.css">
+<script>
+  // 首屏防闪白：在样式生效前先套用上次的主题偏好（仅读本地 localStorage）
+  try {
+    var p = localStorage.getItem('journal:theme') || 'system';
+    var d = p === 'dark' || (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light');
+  } catch (e) { /* 忽略 */ }
+</script>
+</head>
+<body>
+
+<div id="welcome" class="welcome"></div>
+
+<div id="app" class="app" data-mode="split" data-drawer="closed" hidden>
+  <aside id="sidebar" class="sidebar"></aside>
+  <div class="resizer" data-resize="sidebar" role="separator" aria-orientation="vertical"></div>
+  <section id="listpane" class="listpane"></section>
+  <div class="resizer" data-resize="list" role="separator" aria-orientation="vertical"></div>
+  <main id="editorpane" class="editorpane"></main>
+</div>
+
+<div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+<noscript>
+  <div class="welcome">
+    <div class="welcome__card">
+      <div class="welcome__title">需要启用 JavaScript</div>
+      <div class="welcome__desc">这个日记工具完全在你的浏览器中运行，请启用 JavaScript 后重新打开。</div>
+    </div>
+  </div>
+</noscript>
+
+<script src="vendor/fflate.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
