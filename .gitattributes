@@ -13,6 +13,10 @@
 *.svg    text
 *.txt    text
 
+# Windows 批处理必须是 CRLF：cmd.exe 解析 LF-only 的 if 块 / goto 标签会出错
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+
 # 二进制资源不做行尾转换
 *.png    binary
 *.jpg    binary

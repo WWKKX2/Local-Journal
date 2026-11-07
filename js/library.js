@@ -24,6 +24,7 @@ export const DIR = {
   templates: 'templates',
   history: '.history',
   config: 'journal.json',
+  weight: 'weight.json',
 };
 
 const TRASH_DAYS = 30;
@@ -40,7 +41,10 @@ export const DEFAULT_CONFIG = {
     sidebarWidth: 232,
     listWidth: 320,
     fontSize: 17,
+    splitRatio: 0.5,
     lastNotebook: 'all',
+    // 快捷键绑定，形如 { new: 'Mod+N', ... }；留空表示全部用默认
+    shortcuts: {},
   },
 };
 

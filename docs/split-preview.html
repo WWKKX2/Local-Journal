@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分栏分隔条 · 视觉预览</title>
+<link rel="stylesheet" href="../css/base.css">
+<link rel="stylesheet" href="../css/layout.css">
+<link rel="stylesheet" href="../css/markdown.css">
+<style>
+  /* 预览页自身的外壳：允许滚动、给内容留白 */
+  html, body { height: auto; overflow: auto; }
+  body { padding: 30px 26px 60px; background: var(--bg-main); }
+
+  .pv { max-width: 900px; margin: 0 auto; }
+  .pv h1 { font-size: 20px; margin-bottom: 6px; }
+  .pv h2 { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+           color: var(--text-3); margin: 30px 0 10px; }
+  .pv__hint { font-size: 12.5px; color: var(--text-2); line-height: 1.7; margin-bottom: 18px; }
+  .pv__frame {
+    border: 1px solid var(--divider);
+    border-radius: var(--radius-card);
+    overflow: hidden;
+    background: var(--bg-main);
+    box-shadow: var(--shadow-sm);
+  }
+  .pv__frame--tall { height: 260px; }
+  .pv__label {
+    font-size: 11.5px; color: var(--text-3); margin: 0 0 6px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .pv__tag {
+    font-family: var(--font-mono); font-size: 10.5px;
+    background: var(--bg-code); color: var(--text-2);
+    padding: 1px 6px; border-radius: 5px;
+  }
+
+  /* 预览用的假内容 */
+  .fake { padding: 20px 24px; font-size: 14px; line-height: 1.8; color: var(--text-2); }
+  .fake h3 { font-size: 15px; color: var(--text-1); margin-bottom: 8px; }
+  .fake p { margin-bottom: 10px; }
+  .fake .bar { height: 8px; border-radius: 4px; background: var(--bg-input); margin-bottom: 7px; }
+  .fake .bar.w70 { width: 70%; }
+  .fake .bar.w85 { width: 85%; }
+  .fake .bar.w50 { width: 50%; }
+</style>
+</head>
+<body>
+<div class="pv">
+  <h1>分栏分隔条 · 视觉预览</h1>
+  <div class="pv__hint">
+    三个状态并排展示。真实交互里「悬停 / 拖拽中 / 键盘聚焦」共用同一套高亮样式，
+    这里用 <span class="pv__tag">.is-dragging</span> 把该状态钉住，方便静态查看。
+  </div>
+
+  <h2>1 · 默认：1px 淡线</h2>
+  <div class="pv__label"><span class="pv__tag">.pane-split</span> 两栏同色，交界处只有一条极淡的线</div>
+  <div class="pv__frame pv__frame--tall">
+    <div class="editorpane__body" style="--split-pct:50; height:100%">
+      <section class="pane pane--editor">
+        <div class="fake"><h3>编辑</h3><div class="bar"></div><div class="bar w70"></div><div class="bar w85"></div></div>
+      </section>
+      <div class="pane-split" role="separator" tabindex="0" aria-orientation="vertical"><span class="pane-split__grip"></span></div>
+      <section class="pane pane--preview">
+        <div class="fake"><h3>预览</h3><div class="bar w85"></div><div class="bar w50"></div><div class="bar w70"></div></div>
+      </section>
+    </div>
+  </div>
+
+  <h2>2 · 悬停 / 拖拽中：加宽 + 强调色 + 抓手</h2>
+  <div class="pv__label"><span class="pv__tag">.pane-split.is-dragging</span> 线加宽到 4px，并浮现三个白点的抓手</div>
+  <div class="pv__frame pv__frame--tall">
+    <div class="editorpane__body" style="--split-pct:35; height:100%">
+      <section class="pane pane--editor">
+        <div class="fake"><h3>编辑</h3><div class="bar"></div><div class="bar w70"></div><div class="bar w85"></div></div>
+      </section>
+      <div class="pane-split is-dragging" role="separator" tabindex="0" aria-orientation="vertical"><span class="pane-split__grip"></span></div>
+      <section class="pane pane--preview">
+        <div class="fake"><h3>预览</h3><div class="bar w85"></div><div class="bar w50"></div><div class="bar w70"></div></div>
+      </section>
+    </div>
+  </div>
+
+  <h2>3 · 窄屏：自动上下堆叠</h2>
+  <div class="pv__label"><span class="pv__tag">.is-stacked</span> 分隔条转为横向，抓手跟着转成一行三点</div>
+  <div class="pv__frame" style="height:360px">
+    <div class="editorpane__body is-stacked" style="--split-pct:50; height:100%">
+      <section class="pane pane--editor">
+        <div class="fake"><h3>编辑</h3><div class="bar"></div><div class="bar w70"></div></div>
+      </section>
+      <div class="pane-split is-dragging" role="separator" tabindex="0" aria-orientation="horizontal"><span class="pane-split__grip"></span></div>
+      <section class="pane pane--preview">
+        <div class="fake"><h3>预览</h3><div class="bar w85"></div><div class="bar w50"></div></div>
+      </section>
+    </div>
+  </div>
+
+  <h2>4 · 分隔条尺寸示意</h2>
+  <div class="pv__hint">
+    分隔条自身宽 10px、左右各 <span class="pv__tag">-5px</span> 负外边距，因此在布局上占 0 宽度——
+    分隔线正好落在两栏边界上，不会把两栏推开，也不会在拖拽时因为多出 1px 而产生跳变。
+  </div>
+</div>
+</body>
+</html>

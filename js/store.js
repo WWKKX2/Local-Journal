@@ -5,6 +5,12 @@
 
 function createBus() {
   const map = new Map();
+  // 正在派发中的事件集合。若某事件在「自己的回调里」被再次 emit，
+  // 直接丢弃并告警——这正是大日历曾出现的故障模式：
+  //   emit(BIGCAL) → 回调里 toggle() → open()/close() 内部又 emit(BIGCAL) → 无限递归 → 卡死。
+  // 本仓库不存在「回调里必须重发同一事件」的合法场景，因此丢弃是安全的。
+  const dispatching = new Set();
+
   return {
     on(evt, fn) {
       if (!map.has(evt)) map.set(evt, new Set());
@@ -13,9 +19,20 @@ function createBus() {
     },
     off(evt, fn) { map.get(evt)?.delete(fn); },
     emit(evt, payload) {
-      map.get(evt)?.forEach((fn) => {
-        try { fn(payload); } catch (err) { console.error(`[bus:${evt}]`, err); }
-      });
+      if (dispatching.has(evt)) {
+        console.warn(`[bus:${evt}] 检测到事件重入，已忽略该次派发（避免无限递归）`);
+        return;
+      }
+      dispatching.add(evt);
+      try {
+        // 复制一份再遍历：即使回调里 on/off，也不影响本轮派发
+        const fns = map.has(evt) ? [...map.get(evt)] : [];
+        for (const fn of fns) {
+          try { fn(payload); } catch (err) { console.error(`[bus:${evt}]`, err); }
+        }
+      } finally {
+        dispatching.delete(evt);
+      }
     },
   };
 }
@@ -40,6 +57,10 @@ export const EV = {
   ACTION_TEMPLATE: 'action:template',
   ACTION_SETTINGS: 'action:settings',
   ACTION_RANDOM: 'action:random',
+  ACTION_POLISH: 'action:ai:polish',
+  ACTION_TITLE: 'action:ai:title',
+  SHORTCUTS: 'shortcuts:changed',
+  WEIGHT: 'weight:open',
   SELECT: 'entry:select',
   NEW: 'entry:new',
   WIKILINK: 'wikilink:open',

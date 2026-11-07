@@ -20,7 +20,8 @@
   background: var(--bg-sidebar);
   -webkit-backdrop-filter: var(--blur);
   backdrop-filter: var(--blur);
-  border-right: 1px solid var(--divider);
+  /* 不画边框：半透明的底色本身就能和编辑区区分开，
+     少一条线，三栏融为一块画布（用户要求编辑区无边框、直接撑满） */
   transition: width var(--ease), margin var(--ease), opacity var(--ease);
 }
 
@@ -121,6 +122,8 @@
 .resizer.is-dragging::after { background: var(--accent); }
 
 body.is-resizing { cursor: col-resize; user-select: none; }
+/* 分栏条改成上下堆叠时用纵向光标；同优先级、靠后覆盖上面那条 */
+body.is-resizing-row { cursor: row-resize; }
 body.is-resizing iframe { pointer-events: none; }
 
 /* ========================= 列表栏 ========================= */
@@ -132,7 +135,7 @@ body.is-resizing iframe { pointer-events: none; }
   flex-direction: column;
   min-width: 0;
   background: var(--bg-list);
-  border-right: 1px solid var(--divider);
+  /* 同侧边栏：靠底色区分，不画边框 */
 }
 
 .listpane__head {
@@ -182,7 +185,7 @@ body.is-resizing iframe { pointer-events: none; }
 
 .editorpane__head {
   flex: 0 0 auto;
-  padding: 18px 28px 0;
+  padding: 16px 28px 0;
 }
 
 .editorpane__metabar {
@@ -191,32 +194,50 @@ body.is-resizing iframe { pointer-events: none; }
   gap: 8px;
   flex-wrap: wrap;
   max-width: var(--editor-max);
-  margin: 0 auto;
+  margin: 2px auto 0;
 }
 
 .editorpane__title-input {
   width: 100%;
   border: none;
   background: none;
-  font-size: 26px;
+  font-size: 27px;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.3;
-  padding: 4px 0;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  padding: 2px 0;
   outline: none;
 }
 .editorpane__title-input::placeholder { color: var(--text-3); }
 
+/* 工具行用 --toolbar-max（比正文列宽），不用 --editor-max：
+   左侧 19 个工具按钮要横向滚动，右侧模式切换必须始终完整显示。 */
 .editorpane__toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  max-width: var(--editor-max);
-  margin: 8px auto 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--divider);
+  gap: 12px;
+  max-width: var(--toolbar-max);
+  margin: 10px auto 0;
+  padding-bottom: 10px;
+  /* 不画底线：头部与正文之间靠留白分层，编辑区整体无边框 */
 }
+
+/* 工具条：始终单行，窄栏改为横向滚动。
+   以前是 flex-wrap: wrap，栏一窄就折成两三行，把正文往下挤、还让头部高度跳动。 */
+.editorpane__toolscroll {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+}
+.editorpane__toolscroll::-webkit-scrollbar { display: none; }
 
 .editorpane__body {
   flex: 1 1 auto;
@@ -227,34 +248,51 @@ body.is-resizing iframe { pointer-events: none; }
 
 .editorpane__foot {
   flex: 0 0 auto;
-  height: 34px;
+  height: 32px;
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 0 28px;
-  border-top: 1px solid var(--divider);
-  font-size: 12px;
+  /* 不画顶线：页脚融进正文，编辑区四周都没有边框 */
+  font-size: 11.5px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .editorpane__foot-spacer { margin-left: auto; }
 
 /* ========================= 编辑 / 预览 分栏 ========================= */
 
+.editorpane__body { --split-pct: 50; }
+
 .pane {
-  flex: 1 1 50%;
   min-width: 0;
+  min-height: 0;
   height: 100%;
   position: relative;
+  /* 两栏同色：拖拽时不会在两栏交界处出现 1px 的色差接缝 */
+  background: var(--bg-main);
 }
 
-.pane + .pane { border-left: 1px solid var(--divider); }
+/* 编辑栏占 --split-pct%，预览栏吃掉剩余空间。
+   百分比在 row 方向解析为宽度、在 column 方向解析为高度，
+   所以上下堆叠时同一套规则依然成立，不需要再写一份。 */
+.pane--editor { flex: 0 0 calc(var(--split-pct) * 1%); }
+.pane--preview { flex: 1 1 0; }
 
 .pane__inner {
   max-width: var(--editor-max);
   margin: 0 auto;
-  padding: 22px 28px 120px;
+  padding: 20px 28px 130px;
+}
+
+/* 编辑栏的正文铺满整栏：内边距交给 .editor 自己处理（见 markdown.css）。
+   容器不再居中、不再留白，滚动条也就贴到栏的右边缘。 */
+.pane--editor .pane__inner {
+  max-width: none;
+  margin: 0;
+  padding: 0;
 }
 
 /* 模式切换 */
@@ -262,6 +300,98 @@ body.is-resizing iframe { pointer-events: none; }
 .app[data-mode="preview"] .pane--editor { display: none; }
 .app[data-mode="preview"] .pane--preview { flex: 1 1 100%; }
 .app[data-mode="edit"] .pane--editor { flex: 1 1 100%; }
+.app[data-mode="edit"] .pane-split,
+.app[data-mode="preview"] .pane-split { display: none; }
+
+/* ========================= 分栏拖拽条 ========================= */
+
+.pane-split {
+  flex: 0 0 10px;
+  /* 左右各重叠 5px：分隔线正好落在两栏的边界上，而不是把两栏推开 10px */
+  margin: 0 -5px;
+  align-self: stretch;
+  position: relative;
+  z-index: 15;
+  cursor: col-resize;
+  outline: none;
+  /* 拖拽时不要选中文字；touch-action 让触屏也能直接拖动而不触发滚动 */
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+/* 键盘聚焦时用「强调色加宽 + 浮现抓手」本身作为焦点指示，不再叠加全局焦点环 */
+.pane-split:focus-visible { box-shadow: none; }
+
+/* 默认：1px 淡线 */
+.pane-split::after {
+  content: "";
+  position: absolute;
+  inset: 0 4.5px;
+  background: var(--divider);
+  transition: inset var(--ease), background var(--ease);
+}
+
+/* 悬停 / 拖拽中 / 键盘聚焦：加宽并换成强调色 */
+.pane-split:hover::after,
+.pane-split.is-dragging::after,
+.pane-split:focus-visible::after {
+  inset: 0 3px;
+  background: var(--accent);
+}
+
+/* 抓手：默认隐形，悬停时浮现（三个白点用 background 平铺出来） */
+.pane-split__grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 14px;
+  height: 34px;
+  transform: translate(-50%, -50%) scale(0.8);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.92) 1.2px, transparent 1.4px);
+  background-size: 14px 9px;
+  background-position: 0 4px;
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--ease), transform var(--ease);
+}
+
+.pane-split:hover .pane-split__grip,
+.pane-split.is-dragging .pane-split__grip,
+.pane-split:focus-visible .pane-split__grip {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* ---- 上下堆叠（窄屏）---- */
+
+.editorpane__body.is-stacked { flex-direction: column; }
+
+/* 纵向时主尺寸由 flex-basis 决定，height 交回 auto，避免百分比高度叠加出溢出 */
+.editorpane__body.is-stacked .pane { height: auto; }
+
+.editorpane__body.is-stacked .pane-split {
+  flex: 0 0 10px;
+  margin: -5px 0;
+  cursor: row-resize;
+}
+
+.editorpane__body.is-stacked .pane-split::after { inset: 4.5px 0; }
+
+.editorpane__body.is-stacked .pane-split:hover::after,
+.editorpane__body.is-stacked .pane-split.is-dragging::after,
+.editorpane__body.is-stacked .pane-split:focus-visible::after { inset: 3px 0; }
+
+/* 抓手转成横向：宽高互换，点阵也换成一行三点 */
+.editorpane__body.is-stacked .pane-split__grip {
+  width: 34px;
+  height: 14px;
+  background-size: 9px 14px;
+  background-position: 4px 0;
+}
 
 /* ========================= 专注模式 ========================= */
 
@@ -270,6 +400,13 @@ body.is-resizing iframe { pointer-events: none; }
 .app.is-focus .resizer { display: none; }
 
 .app.is-focus .editorpane__body { align-items: flex-start; }
+
+/* 真·全屏（F11）时给编辑区多一点上边距，避免正文贴着屏幕顶端。
+   全屏元素是 <html>（documentElement），所以选择器从 html:fullscreen 起。 */
+html:fullscreen .app.is-focus .editorpane__head { padding-top: 28px; }
+
+/* 全屏元素默认背景是黑的，这里强制跟随主题，避免闪一下黑底 */
+html:fullscreen { background: var(--bg-main); }
 
 /* ========================= 欢迎屏 ========================= */
 

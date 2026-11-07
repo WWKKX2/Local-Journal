@@ -34,6 +34,9 @@ jobs:
       - name: 行为冒烟测试
         run: node tests/smoke.mjs
 
+      - name: DOM 组装路径测试
+        run: node tests/dom.mjs
+
       - name: 校验依赖数量约束
         run: |
           node -e "

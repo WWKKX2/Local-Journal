@@ -7,10 +7,14 @@ import { state, bus, EV, applyTheme } from './store.js';
 import { Library } from './library.js';
 import { Storage } from './storage.js';
 import { Editor } from './editor.js';
+import { Split } from './split.js';
 import { icon } from './icons.js';
 import { el } from './utils.js';
 import { openModal, confirmDialog, toast } from './dialogs.js';
+import { buildShortcutSection } from './shortcut-panel.js';
+import { Weight } from './weight-store.js';
 import { exportLibraryZip, pickZipFile, askImportMode, importLibraryZip, confirmWipe } from './transfer.js';
+import { buildLLMSection } from './llm-panel.js';
 
 export const Settings = { open };
 
@@ -129,9 +133,24 @@ function fill(host, modal) {
   });
   sizeInput.addEventListener('change', () => Library.saveConfig().catch(() => {}));
 
+  /* 分屏比例：与拖拽分隔条共用 prefs.splitRatio（0.25–0.75） */
+  const ratioPct = Math.round(Split.getRatio() * 100);
+  const splitInput = el('input', {
+    type: 'range', min: String(Math.round(Split.MIN * 100)), max: String(Math.round(Split.MAX * 100)),
+    step: '1', value: String(ratioPct), style: 'width:130px',
+  });
+  const splitLabel = el('span', { class: 'mono', style: 'width:38px;text-align:right', text: `${ratioPct}%` });
+  splitInput.addEventListener('input', () => {
+    const v = Number(splitInput.value);
+    splitLabel.textContent = `${v}%`;
+    Split.setRatio(v / 100);
+  });
+  splitInput.addEventListener('change', () => Split.setRatio(Number(splitInput.value) / 100, true));
+
   host.append(section('外观', [
     settingRow('主题', '深色 / 浅色 / 跟随系统', themeSeg),
     settingRow('正文字号', '编辑区与预览区同步生效', el('div', { class: 'row', style: 'gap:8px' }, [sizeInput, sizeLabel])),
+    settingRow('分屏比例', '编辑区占的宽度；窄屏会自动改为上下堆叠', el('div', { class: 'row', style: 'gap:8px' }, [splitInput, splitLabel])),
   ]));
 
   /* —— 写作 —— */
@@ -152,24 +171,11 @@ function fill(host, modal) {
     settingRow('每日字数目标', '用于进度环与写作热力图的分级', el('div', { class: 'row', style: 'gap:6px' }, [goalInput, el('span', { class: 'muted', style: 'font-size:12px', text: '字' })])),
   ]));
 
-  /* —— 快捷键 —— */
-  const keys = [
-    ['⌘ / Ctrl + N', '新建日记'],
-    ['⌘ / Ctrl + S', '立即保存'],
-    ['⌘ / Ctrl + B', '加粗'],
-    ['⌘ / Ctrl + I', '斜体'],
-    ['⌘ / Ctrl + K', '搜索'],
-    ['⌘ / Ctrl + ⇧ + F', '专注模式'],
-    ['Esc', '关闭弹层 / 退出专注'],
-  ];
-  host.append(section('快捷键', [
-    el('div', { class: 'card', style: 'padding:6px 13px' },
-      keys.map(([k, d]) => el('div', { class: 'setting', style: 'padding:8px 0' }, [
-        el('div', { class: 'setting__name', text: d }),
-        el('div', { class: 'grow' }),
-        el('span', { class: 'kbd', text: k }),
-      ]))),
-  ]));
+  /* —— AI 助手 —— */
+  buildLLMSection(host, modal.close);
+
+  /* —— 快捷键（可自定义） —— */
+  buildShortcutSection(host);
 
   /* —— 危险操作 —— */
   host.append(section('危险操作', [
@@ -185,6 +191,8 @@ function fill(host, modal) {
         const trash = await Storage.listFilesDeep('trash').catch(() => []);
         for (const f of trash) await Storage.deleteFile(f.path).catch(() => {});
         await Storage.writeText('journal.json', JSON.stringify({ ...Library.config, notebooks: ['个人'], tags: [] }, null, 2));
+        // 体重记录也是用户数据，清空日记库时一并重置
+        await Weight.clear().catch(() => {});
         Editor.clear();
         await reloadLibrary();
         modal.close();
@@ -198,7 +206,8 @@ function fill(host, modal) {
     el('div', { class: 'card', style: 'padding:13px' }, [
       el('div', { style: 'font-size:13px;line-height:1.7;color:var(--text-2)' }, [
         el('div', { style: 'font-weight:600;color:var(--text-1);margin-bottom:5px', text: '日记 · 纯前端本地应用' }),
-        el('div', { text: '不依赖任何后端服务，运行时不发起任何网络请求。所有数据都是你本地文件夹里的明文 Markdown 文件，随时可以带走。' }),
+        el('div', { text: '不依赖任何后端服务。所有数据都是你本地文件夹里的明文 Markdown 文件，随时可以带走。' }),
+        el('div', { text: '默认不发起任何网络请求；只有你主动启用上面的「AI 助手」后，应用才会按你的配置访问接口。' }),
         el('div', { style: 'margin-top:8px;font-size:12px;color:var(--text-3)', text: '依赖：fflate（本地打包，用于 zip 导入导出）· 图标与 Markdown 渲染均为手写实现' }),
       ]),
     ]),

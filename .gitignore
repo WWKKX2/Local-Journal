@@ -40,11 +40,17 @@ npm-debug.log*
 .puppeteer/
 test-results/
 
-# ---- 本地日记数据（调试时可能落在仓库里，绝不提交） ----
+# ---- 本地日记数据（用户的私人内容，绝不提交） ----
 MyJournal/
 my-journal/
 journal-local/
 *.journal-local/
+diary/
+
+# ---- 本地备份 / 快捷方式 / 设计源文件 ----
+backup/
+Notebook.lnk
+icon/
 
 # ---- 本地工具元数据 ----
 .workbuddy-ai/

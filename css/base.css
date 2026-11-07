@@ -59,7 +59,12 @@
   /* 布局 */
   --sidebar-w: 232px;
   --list-w: 320px;
-  --editor-max: 680px;
+  /* 编辑区列宽：760px ≈ 44 个汉字/行，是可读性与「撑满界面」之间的平衡点。
+     想要真正的通栏排版，把它改成 none 即可（超宽屏上不建议）。 */
+  --editor-max: 760px;
+  /* 工具栏比正文列再宽 140px：它一行要塞下 19 个工具按钮 + 模式切换（实测约 813px），
+     沿用 --editor-max 会把模式切换挤变形（文字换行、按钮压扁）。 */
+  --toolbar-max: 900px;
   --content-size: 17px;
   --focus-ring: 0 0 0 3.5px var(--accent-soft);
 }

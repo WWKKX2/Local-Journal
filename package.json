@@ -21,11 +21,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "start": "node scripts/serve.mjs",
+    "start": "node scripts/run.mjs",
     "serve": "node scripts/serve.mjs",
-    "test": "node tests/syntax.mjs && node tests/smoke.mjs",
+    "test": "node tests/all.mjs",
     "test:syntax": "node tests/syntax.mjs",
-    "test:smoke": "node tests/smoke.mjs"
+    "test:smoke": "node tests/smoke.mjs",
+    "test:dom": "node tests/dom.mjs"
   },
   "dependencies": {},
   "devDependencies": {}

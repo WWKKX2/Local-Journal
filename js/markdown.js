@@ -21,14 +21,47 @@ function safeUrl(url) {
 const PUA = (i) => String.fromCharCode(0xe000 + i);
 const PUA_RE = /[\uE000-\uF8FF]/g;
 
+/**
+ * 行内阶段：把「纯文本」中的空格与换行转换为 HTML 可保留的形式。
+ * 为什么需要这一步：HTML 默认把连续空格与换行折叠成单个空格，
+ * 于是「预览区空格丢失」和「段内换行不生效」都出在这里。
+ * 处理方式与成熟渲染器（marked / markdown-it + GFM）一致：
+ *   - 单个换行 → <br>（GFM 软换行；否则必须空一行才换行）
+ *   - 行首缩进、行内连续的第 2 个及以后的空格 → &nbsp; 保留宽度
+ *   - 制表符按 4 空格计
+ * 只作用于普通文本；行内代码 / 代码块 / 表格分隔等内容不在此处理。
+ */
+const SP_MARK = '\u0001';
+
+function preserveSpaces(text) {
+  return String(text)
+    .replace(/\t/g, '    ')
+    .split('\n')
+    .map((line) => {
+      const stripped = line.replace(/[ ]+$/, '');
+      // 行首缩进：全部转为占位符，保证缩进在 HTML 中可见
+      const leading = stripped.match(/^ +/)?.[0].length || 0;
+      let rest = stripped.slice(leading);
+      // 行内第 2 个及以后的连续空格 → 占位符（保留第 1 个普通空格以便正常断行）
+      rest = rest.replace(/ {2,}/g, (m) => ' ' + SP_MARK.repeat(m.length - 1));
+      return SP_MARK.repeat(leading) + rest;
+    })
+    .join('\n');
+}
+
 function inline(text) {
   const stash = [];
   const keep = (html) => { stash.push(html); return PUA(stash.length - 1); };
 
   let s = escapeHtml(text);
 
-  // 行内代码（最高优先级，内部不再解析）
+  // 行内代码最先抽出并暂存：其内部空格、星号、下划线都必须原样保留
   s = s.replace(/(`+)([\s\S]*?)\1/g, (m, tick, code) => keep(`<code>${code.trim()}</code>`));
+
+  // 空格 / 换行保护（此时代码已被暂存，不会误伤）
+  s = preserveSpaces(s);
+  s = s.replace(/\n/g, keep('<br>'));
+  s = s.replace(new RegExp(SP_MARK, 'g'), '&nbsp;');
 
   // 图片
   s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (m, alt, src) =>
@@ -367,6 +400,102 @@ export function insertOrderedList(ta) {
   ta.setRangeText(next, lineStart, lineEnd, 'select');
   ta.setSelectionRange(lineStart, lineStart + next.length);
   return ta.value;
+}
+
+/* ========================= 光标处格式探测 =========================
+   工具栏按钮的「当前生效」高亮用：给文本 + 选区，返回哪些格式处于开启状态。
+   纯函数，不碰 DOM，便于单测。
+   ================================================================ */
+
+/** 行首的块级前缀：缩进 + 引用 + 列表/任务列表 */
+const BLOCK_PREFIX = /^\s*(?:>\s*)*(?:[-*+]\s+(?:\[[ xX]\]\s+)?|\d{1,9}[.)]\s+)?/;
+
+/**
+ * 扫描一行里的行内标记，返回闭合区间 { kind, from, to }。
+ * to 是**闭合标记的起始位**，即内容区间为 [from+len(open), to)。
+ *
+ * 逐字符走一遍而不是用正则：`**` 与 `*` 交错时正则很难正确配对，
+ * 而 `*` 还可能是列表符号，只有按位置扫描才不会误判。
+ */
+function scanInlineMarks(line) {
+  const out = [];
+  const open = { bold: -1, italic: -1, strike: -1, code: -1 };
+  let i = 0;
+  while (i < line.length) {
+    const ch = line[i];
+    if (ch === '\\') { i += 2; continue; }          // 转义：跳过下一个字符
+
+    if (ch === '`') {
+      if (open.code === -1) open.code = i;
+      else { out.push({ kind: 'code', from: open.code, to: i }); open.code = -1; }
+      i += 1; continue;
+    }
+    if (ch === '*' && line[i + 1] === '*') {
+      if (open.bold === -1) open.bold = i;
+      else { out.push({ kind: 'bold', from: open.bold, to: i }); open.bold = -1; }
+      i += 2; continue;
+    }
+    if (ch === '*') {
+      if (open.italic === -1) open.italic = i;
+      else { out.push({ kind: 'italic', from: open.italic, to: i }); open.italic = -1; }
+      i += 1; continue;
+    }
+    if (ch === '~' && line[i + 1] === '~') {
+      if (open.strike === -1) open.strike = i;
+      else { out.push({ kind: 'strike', from: open.strike, to: i }); open.strike = -1; }
+      i += 2; continue;
+    }
+    i += 1;
+  }
+  return out;
+}
+
+/**
+ * 判断选区/光标处哪些格式是开启的。
+ * @param {string} text 全文
+ * @param {number} start 选区起点
+ * @param {number} end 选区终点
+ * @returns {{bold:boolean, italic:boolean, strike:boolean, code:boolean,
+ *            quote:boolean, ul:boolean, ol:boolean, task:boolean}}
+ */
+export function detectFormats(text, start, end) {
+  const t = String(text ?? '');
+  const len = t.length;
+  const s = Math.max(0, Math.min(Number(start) || 0, len));
+  const e = Math.max(s, Math.min(Number(end) || s, len));
+
+  // 只取**选区起点所在的那一行**：跨行选择时按第一行判断，
+  // 否则整段选区会跨过闭合标记，永远算不出「在格式里」。
+  const lineStart = t.lastIndexOf('\n', s - 1) + 1;
+  const nl = t.indexOf('\n', s);
+  const lineEnd = nl === -1 ? len : nl;
+  const line = t.slice(lineStart, lineEnd);
+
+  const res = {
+    bold: false, italic: false, strike: false, code: false,
+    quote: false, ul: false, ol: false, task: false,
+  };
+
+  // 块级标记：只看选区起始所在行
+  res.quote = /^\s*>/.test(line);
+  res.task = /^\s*(?:>\s*)*[-*+]\s+\[[ xX]\]\s+/.test(line);
+  res.ul = !res.task && /^\s*(?:>\s*)*[-*+]\s+/.test(line);
+  res.ol = /^\s*(?:>\s*)*\d{1,9}[.)]\s+/.test(line);
+
+  // 行内标记：把选区换算到「去掉行首前缀」后的坐标系，避免 `- *a*` 里的 `-` 干扰
+  const pm = line.match(BLOCK_PREFIX);
+  const prefixLen = pm ? pm[0].length : 0;
+  const body = line.slice(prefixLen);
+  const cs = Math.max(0, s - lineStart - prefixLen);
+  const ce = Math.max(cs, Math.min(e, lineEnd) - lineStart - prefixLen);
+
+  // 选区跨出了本行时只看起点是否落在格式内（例如从加粗处一路拖到下一行）
+  const spills = e > lineEnd;
+  for (const r of scanInlineMarks(body)) {
+    // 起点要求严格在开标记之后：光标停在行首 `**` 之前时不该算「加粗中」
+    if (cs > r.from && cs <= r.to && (spills || ce <= r.to)) res[r.kind] = true;
+  }
+  return res;
 }
 
 export const Markdown = { render, inline, highlight };

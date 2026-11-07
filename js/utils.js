@@ -36,9 +36,35 @@ export function toISODateTime(d = new Date()) {
          `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`;
 }
 
-export function parseDate(str) {
-  if (!str) return new Date();
-  const d = new Date(String(str).replace(' ', 'T'));
+const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * 把各种日期输入统一成 Date。
+ *
+ * 两个必须小心的地方（都曾经造成过真实缺陷）：
+ *
+ * 1. **Date 实例要原样返回**。早期实现无条件走 `String(value).replace(' ', 'T')`，
+ *    而 `String(new Date())` 是 "Sun Oct 04 2026 00:00:00 GMT+0800 (...)"，
+ *    首个空格被换成 T 之后变成 "SunTOct ..." —— 解析失败，于是**静默回退成「现在」**。
+ *    后果：`addDays(任意日期, n)` 恒等于「今天 ± n」，与传入日期无关。
+ *    这直接导致 `streak()` 里 `cursor = addDays(cursor, -1)` 永远停在同一天 → 死循环 → 页面卡死。
+ *
+ * 2. **'YYYY-MM-DD' 要按本地时间解析**。`new Date('2026-10-01')` 会被当成 UTC 午夜，
+ *    在西半球时区会退到前一天（`.getDate()` 变成 30）。这里显式构造本地日期。
+ */
+export function parseDate(value) {
+  if (value instanceof Date) {
+    // 返回副本，避免调用方无意中改到外部持有的 Date
+    return isNaN(value.getTime()) ? new Date() : new Date(value.getTime());
+  }
+  if (!value) return new Date();
+
+  const s = String(value).trim();
+
+  const m = s.match(DATE_ONLY);
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+
+  const d = new Date(s.replace(' ', 'T'));
   return isNaN(d.getTime()) ? new Date() : d;
 }
 

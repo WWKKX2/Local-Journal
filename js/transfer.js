@@ -29,6 +29,10 @@ export async function exportLibraryZip() {
   // 配置文件
   zipData[DIR.config] = F.strToU8(JSON.stringify(Library.config, null, 2));
 
+  // 体重记录：独立文件、不在任何目录下，需要单独带上，否则备份会丢
+  const weightRaw = await Storage.readText(DIR.weight, null).catch(() => null);
+  if (weightRaw) zipData[DIR.weight] = F.strToU8(weightRaw);
+
   // 全部目录
   for (const dir of [DIR.entries, DIR.assets, DIR.templates, DIR.trash, DIR.history]) {
     const files = await Storage.listFilesDeep(dir).catch(() => []);

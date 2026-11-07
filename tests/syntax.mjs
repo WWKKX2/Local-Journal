@@ -5,6 +5,7 @@
    2. 模块依赖图从入口出发完全可达，无缺失引用、无孤儿模块
    3. index.html 引用的静态资源全部存在
    4. 【核心约束】零网络审计：不允许任何网络 API / 外部资源引用
+      —— 唯一例外是 js/llm.js（AI 润色 / 拟标题必须联网），豁免额度硬编码且会被校验
    5. 依赖数量审计：第三方依赖不超过 1 个且必须本地化
    ========================================================================== */
 
@@ -125,27 +126,62 @@ for (const f of cssAll) {
 }
 
 /* ---------- 4. 零网络审计 ---------- */
+
 head('[4] 零网络审计（核心约束）');
 
+/**
+ * 网络 API 的识别规则。
+ * 用正则而不是 `includes('fetch(')`：后者会被 `(0, globalThis.fetch)(...)`
+ * 这种间接调用形式绕过 —— `fetch` 与 `(` 之间夹了个 `)`，那正是 llm.js 的写法。
+ * 因此规则是「引用 fetch 且紧跟括号（可直接跟、也可隔一个右括号）」。
+ */
+const RE_FETCH = /\bfetch\s*\)?\s*\(/;
+
 const NET_API = [
-  ['fetch(', 'fetch()'],
-  ['XMLHttpRequest', 'XMLHttpRequest'],
-  ['sendBeacon', 'navigator.sendBeacon'],
-  ['new WebSocket', 'WebSocket'],
-  ['new EventSource', 'EventSource'],
-  ['importScripts(', 'importScripts()'],
-  ['serviceWorker.register', 'Service Worker'],
-  ['navigator.connection', 'Network Information API'],
+  [RE_FETCH, 'fetch()'],
+  [/XMLHttpRequest/, 'XMLHttpRequest'],
+  [/sendBeacon/, 'navigator.sendBeacon'],
+  [/\bnew\s+WebSocket/, 'WebSocket'],
+  [/\bnew\s+EventSource/, 'EventSource'],
+  [/importScripts\s*\(/, 'importScripts()'],
+  [/serviceWorker\.register/, 'Service Worker'],
+  [/navigator\.connection/, 'Network Information API'],
 ];
+
+/**
+ * 唯一的豁免：AI 润色 / 拟标题必须联网，这是需求本身的要求。
+ * 豁免被刻意收得很紧 —— 只有这一个文件，其余任何地方出现网络 API 都算失败。
+ * 授权额度与实际出现次数必须**严格相等**：往 llm.js 里再塞网络调用会让数字对不上，
+ * 豁免范围因此不会悄悄扩大。
+ */
+const NET_EXEMPT = new Map([['js/llm.js', 1]]);
+
+const countHits = (src, re) => (src.match(new RegExp(re.source, 'g')) || []).length;
 
 let netHits = 0;
 for (const f of jsFiles) {
   const src = read(f);
-  for (const [needle, label] of NET_API) {
-    if (src.includes(needle)) { netHits++; ok(`${rel(f)} 不含 ${label}`, false); }
+  const relPath = rel(f);
+  const budget = NET_EXEMPT.get(relPath) ?? 0;
+  for (const [re, label] of NET_API) {
+    const count = countHits(src, re);
+    if (count > budget) {
+      netHits++;
+      ok(`${relPath} 不含 ${label}`, false,
+        budget ? `允许 ${budget} 处，实际 ${count} 处` : `命中 ${count} 处`);
+    }
   }
 }
-ok('JS 中无任何网络 API 调用', netHits === 0, `命中 ${netHits} 处`);
+
+// 豁免文件必须存在，且用量恰好用满 —— 少用说明实现变了，该同步收紧豁免表
+for (const [file, n] of NET_EXEMPT) {
+  const abs = path.join(ROOT, file);
+  if (!fs.existsSync(abs)) { ok(`豁免文件存在 ${file}`, false, '文件已被移除，请同步清理豁免表'); continue; }
+  const count = countHits(read(abs), RE_FETCH);
+  ok(`豁免额度与实际用量一致 ${file}（授权 ${n} / 实际 ${count}）`, count === n);
+}
+
+ok('JS 中无未经许可的网络 API 调用', netHits === 0, `命中 ${netHits} 处`);
 
 const cssFiles = walk(path.join(ROOT, 'css'), '.css');
 let cssHits = 0;
@@ -181,7 +217,8 @@ head('[6] 仓库文件完整性');
 const REQUIRED = [
   'index.html', 'README.md', 'LICENSE', '.gitignore', '.gitattributes', '.editorconfig',
   'package.json', 'CHANGELOG.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md',
-  'scripts/serve.mjs', 'tests/smoke.mjs', 'tests/syntax.mjs',
+  'scripts/serve.mjs', 'scripts/run.mjs', 'run.cmd', 'run.sh',
+  'tests/smoke.mjs', 'tests/syntax.mjs', 'tests/dom.mjs', 'tests/all.mjs',
   '.github/workflows/ci.yml',
   '.github/ISSUE_TEMPLATE/bug_report.yml',
   '.github/ISSUE_TEMPLATE/feature_request.yml',
@@ -189,8 +226,82 @@ const REQUIRED = [
   'docs/architecture.svg', 'docs/REQUIREMENTS.md', 'docs/ui-preview.svg',
   'css/base.css', 'css/layout.css', 'css/components.css', 'css/calendar.css', 'css/markdown.css',
   'js/bigcalendar.js',
+  'js/llm.js', 'js/llm-panel.js', 'js/ai-actions.js', 'js/editor-menus.js',
+  'js/shortcuts.js', 'js/shortcut-panel.js',
+  'js/weight.js', 'js/weight-panel.js', 'js/weight-chart.js', 'js/weight-store.js',
 ];
 for (const f of REQUIRED) ok(`存在 ${f}`, fs.existsSync(path.join(ROOT, f)));
+
+/* ==========================================================================
+   [7] 工具栏布局不变量
+   这条是「模式切换挤变形」事故的回归防线：编辑器工具栏左侧是可横向滚动的
+   工具区，右侧是 编辑/分屏/预览 切换。二者共处一行，一旦右侧也能被 flex
+   压缩，汉字标签就会折成两行。浏览器里极难单测，所以在静态层守住约定。
+   ========================================================================== */
+
+head('[7] 工具栏布局不变量');
+
+{
+  const css = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+
+  // 取一个选择器块的声明体（到下一个 } 为止）
+  const blockOf = (src, sel) => {
+    const i = src.indexOf(sel + ' {');
+    if (i === -1) return null;
+    const start = i + sel.length + 2;
+    const end = src.indexOf('}', start);
+    return src.slice(start, end);
+  };
+
+  const components = css('css/components.css');
+  const layout = css('css/layout.css');
+  const base = css('css/base.css');
+
+  const segBlock = blockOf(components, '.segmented');
+  ok('.segmented 块存在', segBlock !== null);
+  ok('.segmented 禁止被 flex 压缩（flex: 0 0 auto）',
+    !!segBlock && /flex:\s*0\s+0\s+auto/.test(segBlock), segBlock?.trim());
+
+  const itemBlock = blockOf(components, '.segmented__item');
+  ok('.segmented__item 块存在', itemBlock !== null);
+  ok('.segmented__item 文字不换行（white-space: nowrap）',
+    !!itemBlock && /white-space:\s*nowrap/.test(itemBlock));
+  ok('.segmented__item 自身不被压缩',
+    !!itemBlock && /flex:\s*0\s+0\s+auto/.test(itemBlock));
+
+  const scrollBlock = blockOf(layout, '.editorpane__toolscroll');
+  ok('工具滚动区块存在', scrollBlock !== null);
+  ok('工具滚动区可以横向滚动',
+    !!scrollBlock && /overflow-x:\s*auto/.test(scrollBlock));
+  ok('工具滚动区允许被压缩（min-width: 0）——该让滚动的是它，不是模式切换',
+    !!scrollBlock && /min-width:\s*0/.test(scrollBlock));
+
+  const toolbarBlock = blockOf(layout, '.editorpane__toolbar');
+  ok('工具栏块存在', toolbarBlock !== null);
+  ok('工具栏宽度上限用 --toolbar-max（不是更窄的 --editor-max）',
+    !!toolbarBlock && /max-width:\s*var\(--toolbar-max\)/.test(toolbarBlock),
+    toolbarBlock?.trim());
+
+  ok('--toolbar-max 比 --editor-max 宽（否则模式切换又会被挤）',
+    (() => {
+      const v = (name) => {
+        const m = base.match(new RegExp(`--${name}:\\s*(\\d+)px`));
+        return m ? Number(m[1]) : null;
+      };
+      const t = v('toolbar-max');
+      const e = v('editor-max');
+      return t !== null && e !== null && t > e;
+    })());
+
+  // 编辑器里必须真的有这组工具按钮 + 模式切换
+  const editor = fs.readFileSync(path.join(ROOT, 'js/editor.js'), 'utf8');
+  ok('编辑器有可横向滚动的工具容器',
+    editor.includes('editorpane__toolscroll'));
+  ok('工具按钮带 data-fmt（供格式回显与统计）',
+    /data-fmt/.test(editor));
+  ok('模式切换是独立子节点，不会被工具滚动条带走',
+    /refs\.toolbar = el\('div', \{ class: 'editorpane__toolbar' \}, \[refs\.toolScroll, refs\.segmented\]\)/.test(editor));
+}
 
 /* ---------- 结果 ---------- */
 console.log(`\n${'─'.repeat(52)}`);

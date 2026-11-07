@@ -110,11 +110,15 @@ function renderNav() {
   refs.nav.append(navRow({
     ic: 'grid', text: '大日历',
     active: state.bigcalOpen,
-    onClick: () => bus.emit(EV.BIGCAL),
+    onClick: () => bus.emit(EV.BIGCAL, 'open'),
   }));
   refs.nav.append(navRow({
     ic: 'shuffle', text: '随机回顾',
     onClick: () => bus.emit(EV.ACTION_RANDOM),
+  }));
+  refs.nav.append(navRow({
+    ic: 'scale', text: '体重记录',
+    onClick: () => bus.emit(EV.WEIGHT),
   }));
   refs.nav.append(navRow({
     ic: 'trash', text: '回收站',

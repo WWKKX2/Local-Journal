@@ -7,7 +7,7 @@ import { Library } from './library.js';
 import { icon } from './icons.js';
 import {
   el, relativeDay, formatClock, formatShortDate, formatFullDate,
-  colorForTag, escapeHtml, pad2,
+  colorForTag, escapeHtml, pad2, toISODate,
 } from './utils.js';
 import { searchEntries, mark } from './search.js';
 import { resolveAsset } from './images.js';
@@ -19,6 +19,7 @@ let renderToken = 0;
 export const List = {
   mount,
   render,
+  setActive,
   stripContainer: () => refs.strip,
 };
 
@@ -43,7 +44,7 @@ function mount() {
 
   refs.bigCalBtn = el('button', {
     class: 'iconbtn', type: 'button', 'data-tip': '大日历',
-    html: icon('grid', 16), onclick: () => bus.emit(EV.BIGCAL),
+    html: icon('grid', 16), onclick: () => bus.emit(EV.BIGCAL, 'open'),
   });
 
   refs.newBtn = el('button', {
@@ -108,6 +109,18 @@ function render() {
 
 function renderTitle() {
   refs.title.textContent = headerTitle();
+}
+
+/**
+ * 只更新「当前选中」高亮，不重建列表。
+ * 选中日记是高频操作，而列表内容并未变化——整表重建纯属浪费，
+ * 是此前可感知卡顿的主要来源之一。
+ */
+function setActive(id) {
+  if (!refs.body) return;
+  for (const node of refs.body.querySelectorAll('.entry')) {
+    node.classList.toggle('is-active', node.dataset.id === id);
+  }
 }
 
 function headerTitle() {
@@ -222,7 +235,9 @@ function renderCalendar() {
   const view = state.calMonth;
   const year = view.getFullYear();
   const month = view.getMonth();
-  const todayISO = `${year}-${pad2(month + 1)}-${pad2(new Date().getDate())}`;
+  // 必须用「今天」的真实日期。曾经写成 `${view.year}-${view.month}-${today.getDate()}`，
+  // 于是翻到任意月份时，该月与今天同号的那一天都会被错误地标成「今天」。
+  const todayISO = toISODate();
 
   const counts = new Map();
   for (const e of Library.entries) counts.set(e.date, (counts.get(e.date) || 0) + 1);

@@ -3,6 +3,10 @@
    铺满视口展示整月，每格显示当天的日记标题、天气与心情
    交互：点格子 → 该日详情气泡（列出当天所有日记 + 写这一天）
         ← → 切换月份 / ↑ ↓ 切换年份 / T 回到今天 / Esc 关闭
+
+   注意：open() / close() 只改变自身显隐，不再向外 emit 切换事件。
+   切换由外部通过 bus.emit(EV.BIGCAL, 'open' | 'close') 触发，
+   避免「emit → toggle → emit」的递归回环（曾导致无法退出与卡死）。
    ========================================================================== */
 
 import { Library } from './library.js';
@@ -108,7 +112,7 @@ function mount() {
       navBtn('chevronsRight', '下一年', () => shift(12)),
     ]),
     el('div', { class: 'bigcal__vsep' }),
-    navBtn('x', '关闭  Esc', () => close()),
+    navBtn('x', '关闭  Esc', () => bus.emit(EV.BIGCAL, 'close')),
   ]);
 
   refs.dow = el('div', { class: 'bigcal__dow' }, DOW.map((d, i) =>
@@ -153,12 +157,11 @@ function open() {
   root.hidden = false;
   state.bigcalOpen = true;
   render();
-
   onDocKey = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     let handled = true;
     switch (e.key) {
-      case 'Escape': close(); break;
+      case 'Escape': bus.emit(EV.BIGCAL, 'close'); break;
       case 'ArrowLeft': shift(-1); break;
       case 'ArrowRight': shift(1); break;
       case 'ArrowUp': shift(-12); break;
@@ -173,8 +176,6 @@ function open() {
     }
   };
   document.addEventListener('keydown', onDocKey, true);
-
-  bus.emit(EV.BIGCAL);
 }
 
 function close() {
@@ -186,10 +187,17 @@ function close() {
     document.removeEventListener('keydown', onDocKey, true);
     onDocKey = null;
   }
-  bus.emit(EV.BIGCAL);
 }
 
-function toggle() { isOpen() ? close() : open(); }
+/**
+ * 显式开关：'open' / 'close' / undefined（未指定则按当前状态取反）
+ * 幂等：已是目标状态时不做任何事，因此反复点击不会产生副作用。
+ */
+function toggle(mode) {
+  if (mode === 'open') { if (!isOpen()) open(); return; }
+  if (mode === 'close') { if (isOpen()) close(); return; }
+  isOpen() ? close() : open();
+}
 
 /* ========================= 导航 ========================= */
 
@@ -277,7 +285,7 @@ function openDay(anchor, cell) {
   for (const e of cell.entries) {
     items.push(el('button', {
       class: 'menu-item', type: 'button',
-      onclick: () => { closePopover(); close(); bus.emit(EV.SELECT, e); },
+      onclick: () => { closePopover(); bus.emit(EV.BIGCAL, 'close'); bus.emit(EV.SELECT, e); },
     }, [
       el('span', { html: icon('fileText', 15) }),
       el('span', { class: 'grow', text: e.title || '无标题' }),
@@ -294,7 +302,7 @@ function openDay(anchor, cell) {
       const entry = await Library.create({ date: cell.iso });
       await Library.save(entry);
       bus.emit(EV.ENTRIES);
-      close();
+      bus.emit(EV.BIGCAL, 'close');
       bus.emit(EV.SELECT, entry);
       toast('已新建日记', 'ok', 1400);
     },

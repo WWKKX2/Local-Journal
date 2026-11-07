@@ -6,11 +6,13 @@
 
 import { state, bus, EV } from './store.js';
 import { Library } from './library.js';
-import { wrapSelection, toggleLinePrefix, insertBlock, setHeading, insertOrderedList } from './markdown.js';
+import { wrapSelection, toggleLinePrefix, insertBlock, setHeading, insertOrderedList, detectFormats } from './markdown.js';
 import { icon } from './icons.js';
 import { el, debounce, countWords, formatFullDate, clamp } from './utils.js';
-import { toast, openLightbox, popover, closePopover } from './dialogs.js';
+import { toast, openLightbox } from './dialogs.js';
 import { renderWithAssets, saveImageFile, insertAtCursor, imageFilesFrom } from './images.js';
+import { polishEntry, suggestTitleForEntry, aiReady } from './ai-actions.js';
+import { pickEmoji as emojiPicker, openTagPicker as tagPicker, openMoreMenu as moreMenu } from './editor-menus.js';
 
 const MOODS = ['😄', '🙂', '😐', '😔', '😢', '😡', '🤩', '😴', '🥰', '😮‍💨'];
 const WEATHERS = ['☀️', '⛅️', '☁️', '🌧️', '⛈️', '❄️', '🌫️', '🌈'];
@@ -26,15 +28,15 @@ const TOOLS = [
   { ic: 'h2', tip: '二级标题', act: (t) => setHeading(t, 2) },
   { ic: 'h3', tip: '三级标题', act: (t) => setHeading(t, 3) },
   { sep: true },
-  { ic: 'bold', tip: '加粗  ⌘B', act: (t) => wrapSelection(t, '**', '**', '加粗文字') },
-  { ic: 'italic', tip: '斜体  ⌘I', act: (t) => wrapSelection(t, '*', '*', '斜体文字') },
-  { ic: 'strike', tip: '删除线', act: (t) => wrapSelection(t, '~~', '~~', '删除文字') },
-  { ic: 'code', tip: '行内代码', act: (t) => wrapSelection(t, '`', '`', 'code') },
+  { ic: 'bold', tip: '加粗  ⌘B', fmt: 'bold', act: (t) => wrapSelection(t, '**', '**', '加粗文字') },
+  { ic: 'italic', tip: '斜体  ⌘I', fmt: 'italic', act: (t) => wrapSelection(t, '*', '*', '斜体文字') },
+  { ic: 'strike', tip: '删除线', fmt: 'strike', act: (t) => wrapSelection(t, '~~', '~~', '删除文字') },
+  { ic: 'code', tip: '行内代码', fmt: 'code', act: (t) => wrapSelection(t, '`', '`', 'code') },
   { sep: true },
-  { ic: 'quote', tip: '引用', act: (t) => toggleLinePrefix(t, '> ') },
-  { ic: 'listUl', tip: '无序列表', act: (t) => toggleLinePrefix(t, '- ') },
-  { ic: 'listOl', tip: '有序列表', act: (t) => insertOrderedList(t) },
-  { ic: 'task', tip: '任务列表', act: (t) => toggleLinePrefix(t, '- [ ] ') },
+  { ic: 'quote', tip: '引用', fmt: 'quote', act: (t) => toggleLinePrefix(t, '> ') },
+  { ic: 'listUl', tip: '无序列表', fmt: 'ul', act: (t) => toggleLinePrefix(t, '- ') },
+  { ic: 'listOl', tip: '有序列表', fmt: 'ol', act: (t) => insertOrderedList(t) },
+  { ic: 'task', tip: '任务列表', fmt: 'task', act: (t) => toggleLinePrefix(t, '- [ ] ') },
   { sep: true },
   { ic: 'link', tip: '链接', act: (t) => wrapSelection(t, '[', '](https://)', '链接文字') },
   { ic: 'image', tip: '插入图片', act: () => refs.file.click() },
@@ -51,6 +53,7 @@ let previewToken = 0;
 
 const scheduleSave = debounce(() => save(), 800);
 const schedulePreview = debounce(() => refreshPreview(), 140);
+const scheduleStats = debounce(() => updateStats(), 120);
 
 /* ========================= 构建 DOM ========================= */
 
@@ -66,6 +69,9 @@ export const Editor = {
   insertTemplate,
   focusTextarea: () => refs.ta?.focus(),
   getRefs: () => refs,
+  // 供全局快捷键复用：与工具栏按钮走完全相同的入口，避免两套逻辑
+  aiPolish: () => polishEntry(refs),
+  aiTitle: () => suggestTitleForEntry(refs),
 };
 
 function insertTemplate(text) {
@@ -98,17 +104,35 @@ function mount() {
     refs.pinBtn, refs.moreBtn,
   ]);
 
-  refs.toolbar = el('div', { class: 'editorpane__toolbar' });
+  // 工具按钮放进可横向滚动的容器：窄栏时不换行，避免头部突然变高挤压正文
+  refs.toolScroll = el('div', { class: 'editorpane__toolscroll' });
   for (const t of TOOLS) {
-    if (t.sep) { refs.toolbar.append(el('span', { class: 'toolbar-sep' })); continue; }
-    refs.toolbar.append(el('button', {
-      class: 'toolbar-btn', type: 'button', 'data-tip': t.tip, html: icon(t.ic, 16),
-      onclick: () => { t.act(refs.ta); refs.ta.focus(); markDirty(); },
+    if (t.sep) { refs.toolScroll.append(el('span', { class: 'toolbar-sep' })); continue; }
+    refs.toolScroll.append(el('button', {
+      class: 'toolbar-btn', type: 'button', 'data-tip': t.tip,
+      'data-fmt': t.fmt || null, html: icon(t.ic, 16),
+      // 阻止默认的焦点转移：点工具按钮时光标与选区留在正文里，不会闪一下
+      onmousedown: (e) => e.preventDefault(),
+      onclick: () => { t.act(refs.ta); refs.ta.focus(); markDirty(); syncToolState(); },
     }));
   }
-  refs.toolbar.append(el('div', { class: 'grow' }));
+  // AI 按钮单独成组：未配置接口时置灰，避免点了才被告知要先配置
+  refs.toolScroll.append(el('span', { class: 'toolbar-sep' }));
+  refs.aiPolishBtn = el('button', {
+    class: 'toolbar-btn toolbar-btn--ai', type: 'button', html: icon('wand', 16),
+    onmousedown: (e) => e.preventDefault(),
+    onclick: () => polishEntry(refs),
+  });
+  refs.aiTitleBtn = el('button', {
+    class: 'toolbar-btn toolbar-btn--ai', type: 'button', html: icon('heading2', 16),
+    onmousedown: (e) => e.preventDefault(),
+    onclick: () => suggestTitleForEntry(refs),
+  });
+  refs.toolScroll.append(refs.aiPolishBtn, refs.aiTitleBtn);
+
   refs.segmented = el('div', { class: 'segmented' });
-  refs.toolbar.append(refs.segmented);
+  // 模式切换固定在右侧，不跟着工具条滚走
+  refs.toolbar = el('div', { class: 'editorpane__toolbar' }, [refs.toolScroll, refs.segmented]);
 
   refs.ta = el('textarea', {
     class: 'editor scroll-y', spellcheck: 'false',
@@ -162,7 +186,8 @@ function mount() {
     refs.title, refs.metabar, refs.toolbar,
   ]);
 
-  refs.body = el('div', { class: 'editorpane__body' }, [refs.paneEditor, refs.panePreview]);
+  // id 供 split.js 定位并插入编辑 / 预览之间的拖拽条
+  refs.body = el('div', { class: 'editorpane__body', id: 'editorbody' }, [refs.paneEditor, refs.panePreview]);
 
   pane.append(refs.head, refs.body, refs.foot, refs.file, refs.dateInput);
 
@@ -208,11 +233,17 @@ function bind() {
     markDirty();
   });
 
+  // 光标移动 / 选区变化时刷新工具按钮的高亮
+  for (const ev of ['keyup', 'mouseup', 'select', 'click']) {
+    refs.ta.addEventListener(ev, syncToolState);
+  }
+
   refs.ta.addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey;
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); save({ manual: true }); return; }
     if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); wrapSelection(refs.ta, '**', '**', '加粗文字'); markDirty(); return; }
     if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); wrapSelection(refs.ta, '*', '*', '斜体文字'); markDirty(); return; }
+    if (mod && e.shiftKey && e.key.toLowerCase() === 'p') { e.preventDefault(); polishEntry(refs); return; }
     if (e.key === 'Tab') {
       e.preventDefault();
       const s = refs.ta.selectionStart;
@@ -304,6 +335,7 @@ function open(entry) {
   updateStats();
   setSaveState('saved');
   refreshPreview();
+  syncToolState();
   bus.emit(EV.OPEN, entry);
 }
 
@@ -356,7 +388,34 @@ function renderChrome() {
   refs.pinBtn.style.color = d.pinned ? 'var(--mood)' : '';
 
   renderTags();
+  syncAIButtons();
   setMode(state.mode);
+}
+
+/** AI 按钮的可用态：未配置接口时置灰并给出说明，而不是点了才报错 */
+function syncAIButtons() {
+  if (!refs.aiPolishBtn) return;
+  const ok = aiReady();
+  refs.aiPolishBtn.disabled = !ok;
+  refs.aiTitleBtn.disabled = !ok;
+  const tip = ok ? '' : '需先在「设置 → AI 助手」中配置接口';
+  refs.aiPolishBtn.setAttribute('data-tip', ok ? 'AI 润色选中文字（未选中则润色全文）' : tip);
+  refs.aiTitleBtn.setAttribute('data-tip', ok ? 'AI 拟标题' : tip);
+}
+
+/**
+ * 让工具栏反映「光标处」的格式状态：光标在 `**加粗**` 里时「加粗」按钮亮起。
+ * 这是纯读操作，不改文档，所以可以放心地挂在 keyup / click 上。
+ */
+function syncToolState() {
+  if (!refs.toolScroll || !refs.ta) return;
+  const on = detectFormats(refs.ta.value, refs.ta.selectionStart, refs.ta.selectionEnd);
+  // 不用 [data-fmt] 属性选择器：DOM shim 不支持，这里遍历后读属性即可
+  for (const b of refs.toolScroll.querySelectorAll('.toolbar-btn')) {
+    const fmt = b.getAttribute('data-fmt');
+    if (!fmt) continue;
+    b.classList.toggle('is-active', !!on[fmt]);
+  }
 }
 
 function renderTags() {
@@ -384,82 +443,15 @@ function renderTags() {
 /* ========================= 弹层 ========================= */
 
 function pickEmoji(anchor, list, field) {
-  const grid = el('div', { class: 'emoji-grid' });
-  for (const e of list) {
-    grid.append(el('button', {
-      class: 'emoji-btn' + (state.draft?.[field] === e ? ' is-active' : ''),
-      type: 'button', text: e,
-      onclick: () => {
-        state.draft[field] = state.draft[field] === e ? '' : e;
-        renderChrome(); markDirty(); closePopover();
-      },
-    }));
-  }
-  popover(anchor, grid);
+  emojiPicker(anchor, list, field, () => { renderChrome(); markDirty(); });
 }
 
 function openTagPicker() {
-  const input = el('input', { class: 'input', placeholder: '输入标签后回车', style: 'width:100%' });
-  const listBox = el('div', { class: 'stack', style: 'gap:2px;max-height:220px;overflow:auto;margin-top:8px' });
-
-  const renderList = () => {
-    listBox.innerHTML = '';
-    const all = Library.allTags();
-    if (!all.length) listBox.append(el('div', { class: 'muted', style: 'font-size:12px;padding:6px', text: '还没有标签' }));
-    for (const t of all) {
-      const on = (state.draft.tags || []).includes(t);
-      listBox.append(el('button', {
-        class: 'menu-item', type: 'button',
-        html: icon(on ? 'check' : 'tag', 15) + `<span>${t}</span>`,
-        onclick: () => {
-          const cur = state.draft.tags || [];
-          state.draft.tags = on ? cur.filter((x) => x !== t) : [...cur, t];
-          renderTags(); renderList(); markDirty();
-        },
-      }));
-    }
-  };
-
-  const add = () => {
-    const v = input.value.trim().replace(/^#/, '');
-    if (!v) return;
-    if (!(state.draft.tags || []).includes(v)) {
-      state.draft.tags = [...(state.draft.tags || []), v];
-      renderTags(); renderList(); markDirty();
-    }
-    input.value = '';
-  };
-
-  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
-  renderList();
-
-  popover(refs.tagWrap.lastElementChild, el('div', { style: 'width:212px' }, [
-    el('div', { class: 'row' }, [input, el('button', { class: 'btn btn--sm', type: 'button', text: '添加', onclick: add })]),
-    listBox,
-  ]));
+  tagPicker(refs.tagWrap.lastElementChild, () => { renderTags(); markDirty(); });
 }
 
 function openMoreMenu() {
-  const item = (ic, label, onclick, hint = '', danger = false) => el('button', {
-    class: 'menu-item' + (danger ? ' menu-item--danger' : ''), type: 'button',
-    html: icon(ic, 15) + `<span>${label}</span>` + (hint ? `<span class="menu-item__hint">${hint}</span>` : ''),
-    onclick: () => { closePopover(); onclick(); },
-  });
-
-  popover(refs.moreBtn, el('div', { style: 'width:200px' }, [
-    item('history', '版本历史', () => bus.emit(EV.ACTION_HISTORY)),
-    item('template', '插入模板', () => bus.emit(EV.ACTION_TEMPLATE)),
-    el('div', { class: 'menu-sep' }),
-    item('fileText', '导出 Markdown', () => bus.emit(EV.ACTION_EXPORT_MD)),
-    item('external', '导出 HTML', () => bus.emit(EV.ACTION_EXPORT_HTML)),
-    item('copy', '复制 Markdown', async () => {
-      try { await navigator.clipboard.writeText(refs.ta.value); toast('已复制到剪贴板', 'ok'); }
-      catch { toast('复制失败，请手动选择', 'err'); }
-    }),
-    el('div', { class: 'menu-sep' }),
-    item('maximize', '专注模式', () => bus.emit('focus:toggle'), '⌘⇧F'),
-    item('trash', '删除本篇', () => bus.emit(EV.ACTION_DELETE), '', true),
-  ]), { align: 'right' });
+  moreMenu(refs.moreBtn, () => refs.ta.value);
 }
 
 /* ========================= 保存 ========================= */
@@ -474,7 +466,9 @@ function markDirty() {
   if (!state.draft) return;
   state.dirty = true;
   setSaveState('dirty');
-  updateStats();
+  // 字数统计是 O(全文) 的扫描，逐键同步执行会造成可感知的输入延迟，
+  // 因此改为防抖；预览与自动保存同理。
+  scheduleStats();
   scheduleSave();
   schedulePreview();
 }

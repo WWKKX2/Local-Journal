@@ -13,17 +13,27 @@ import { Insights } from './insights.js';
 import { Settings } from './settings.js';
 import { Versions } from './versions.js';
 import { BigCalendar } from './bigcalendar.js';
+import { Split } from './split.js';
 import { openTemplatePicker } from './templates.js';
 import { exportEntryMarkdown, exportEntryHTML } from './transfer.js';
 import { findByTitle } from './search.js';
 import { icon } from './icons.js';
 import { el, clamp, toISODate } from './utils.js';
 import { toast, confirmDialog, closePopover } from './dialogs.js';
+import { LLM } from './llm.js';
+import { Weight } from './weight-store.js';
+import { openWeightPanel } from './weight-panel.js';
+import { normalizeBindings, fromEvent, defaultBindings } from './shortcuts.js';
+import { polishEntry, suggestTitleForEntry, aiReady } from './ai-actions.js';
 
 /* ========================= 引导 ========================= */
 
 async function boot() {
   applyTheme(readCachedTheme());
+
+  // 从 IndexedDB 读回 AI 配置（含 API Key）。失败不影响主流程：
+  // 隐私模式 / 老浏览器下 IndexedDB 不可用，AI 功能降级为「本次会话内有效」。
+  await LLM.load().catch(() => {});
 
   const r = await Storage.restore();
   if (r.ok) { await start(); return; }
@@ -124,6 +134,9 @@ async function start() {
 
   await Library.load();
   state.goal = Library.config.goal || 500;
+  // 体重数据独立于日记条目，读失败不应该影响主流程
+  await Weight.load().catch(() => {});
+  reloadShortcuts();   // 从配置里装载用户自定义键位（未设置则用默认）
 
   const prefs = Library.config.prefs || {};
   applyTheme(prefs.theme || 'system');
@@ -142,6 +155,8 @@ async function start() {
   Editor.mount();
   Editor.clear();
   Editor.setMode(prefs.mode || 'split');
+  // Editor.mount() 会重建编辑区 DOM，所以分栏条要在其后重新挂载
+  Split.mount();
   BigCalendar.mount();
 
   wire();
@@ -162,14 +177,37 @@ async function start() {
 
 /* ========================= 事件编排 ========================= */
 
-function wire() {
-  bus.on(EV.ENTRIES, () => {
+let wired = false;
+
+/**
+ * 把「列表 / 侧边栏 / 回顾条」的重渲染合并到同一帧。
+ * ENTRIES 与 STATE 常常在同一次操作里接连触发（例如保存后立即选中），
+ * 若各自立即重绘，同一帧内会重复整表重建多次——这是卡顿的主要来源。
+ */
+let renderQueued = false;
+
+function scheduleChromeRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
     List.render();
     Sidebar.render();
     Insights.renderStrip(List.stripContainer());
   });
+}
+
+function wire() {
+  // start() 会在「切换日记库」时被再次调用；这里保证全局事件只绑定一次，
+  // 否则监听器会随切换次数线性累积，导致一次 emit 触发多次全量重渲染（卡顿）。
+  if (wired) return;
+  wired = true;
+
+  bus.on(EV.ENTRIES, () => scheduleChromeRender());
   bus.on(EV.CONFIG, () => Sidebar.render());
-  bus.on(EV.STATE, () => { List.render(); Sidebar.render(); });
+  bus.on(EV.STATE, () => scheduleChromeRender());
+  // AI 开关变化后，工具栏按钮的可用态要跟着变（关掉开关应立即置灰）
+  bus.on(EV.CONFIG, () => { if (state.draft) Editor.refreshStats(); });
 
   bus.on(EV.SELECT, (entry) => selectEntry(entry));
   bus.on(EV.NEW, (date) => newEntry(date));
@@ -187,8 +225,25 @@ function wire() {
 
   bus.on(EV.FOCUS, () => toggleFocus());
   bus.on(EV.WIKILINK, (title) => openWikilink(title));
+  bus.on(EV.WEIGHT, () => openWeightPanel());
 
-  bus.on(EV.BIGCAL, () => { BigCalendar.toggle(); Sidebar.render(); });
+  // AI 动作：快捷键与编辑器工具栏按钮共用同一条链路，避免两处逻辑漂移
+  bus.on(EV.ACTION_POLISH, () => Editor.aiPolish());
+  bus.on(EV.ACTION_TITLE, () => Editor.aiTitle());
+
+  // F11 / Esc 引起的全屏状态变化交回浏览器原生处理，我们只同步界面布局。
+  // 用两个事件名是为了兼容 Firefox 未来可能移除 webkit 前缀的情况。
+  const onFsChange = () => {
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    // 全屏 ↔ 专注布局严格对应：进全屏就收起侧栏，退全屏就展开。
+    if (isFs !== state.focus) syncFocusChrome(isFs);
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
+
+  // 大日历：payload 为 'open' | 'close'，未指定时按当前状态取反。
+  // 注意 bigcalendar 内部的 open()/close() 不会再 emit 本事件，避免递归回环。
+  bus.on(EV.BIGCAL, (mode) => { BigCalendar.toggle(mode); Sidebar.render(); });
 
   bus.on(EV.RELOAD, (entry) => {
     state.activeId = null;
@@ -213,8 +268,8 @@ function wire() {
 async function selectEntry(entry) {
   if (state.draft && state.dirty) await Editor.flush();
   Editor.open(entry);
-  Sidebar.render();
-  List.render();
+  // 侧边栏的选中态不依赖 activeId，无需重建；列表只更新高亮即可。
+  List.setActive(entry.id);
 }
 
 async function newEntry(date) {
@@ -260,10 +315,51 @@ async function openWikilink(title) {
   Editor.focusTextarea();
 }
 
-function toggleFocus() {
-  state.focus = !state.focus;
-  document.getElementById('app').classList.toggle('is-focus', state.focus);
-  toast(state.focus ? '已进入专注模式（Esc 退出）' : '已退出专注模式', 'info', 1500);
+/**
+ * 专注模式 = 隐藏侧栏 / 列表 + 进入浏览器全屏。
+ *
+ * 这里刻意不自己监听 F11 —— 浏览器对 F11 有原生全屏实现，且那个 keydown
+ * 往往不派发到页面（被浏览器自己吞掉），所以「真全屏」交给浏览器原生行为，
+ * 我们只在 `fullscreenchange` 事件里把界面切到专注布局，两边保持同步。
+ *
+ * 全屏 API 相关的调用全部做了防御：Node 环境的 DOM shim 里不存在这些方法，
+ * 测试脚本会直接 import 本模块，不能让它在 import 期或调用期抛异常。
+ */
+function syncFocusChrome(on) {
+  state.focus = on;
+  document.getElementById('app').classList.toggle('is-focus', on);
+}
+
+/** 仅在支持且非全屏时主动请求全屏；不支持则降级为「只切布局」。 */
+function requestFullscreen(el) {
+  const fn = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!fn) return;
+  const ret = fn.call(el);
+  if (ret && typeof ret.catch === 'function') ret.catch(() => {});
+}
+
+function exitFullscreen() {
+  const fn = document.exitFullscreen || document.webkitExitFullscreen;
+  if (!fn) return;
+  const ret = fn.call(document);
+  if (ret && typeof ret.catch === 'function') ret.catch(() => {});
+}
+
+/**
+ * 切换专注模式。
+ * - 从菜单 / 按钮调用（wantFullscreen 默认 true）：在支持的浏览器里顺带进全屏。
+ * - 从 `fullscreenchange` 或 Esc 调用（传 false）：只切布局，不再去碰全屏状态。
+ */
+function toggleFocus(wantFullscreen = true) {
+  const next = !state.focus;
+  syncFocusChrome(next);
+  if (wantFullscreen) {
+    const el = document.documentElement;
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (next && !isFs) requestFullscreen(el);
+    else if (!next && isFs) exitFullscreen();
+  }
+  toast(next ? '已进入专注模式（F11 或 Esc 退出）' : '已退出专注模式', 'info', 1500);
 }
 
 /* ========================= 栏宽拖拽 ========================= */
@@ -310,39 +406,78 @@ function startDrag(e, handle) {
 
 /* ========================= 全局快捷键 ========================= */
 
+/**
+ * 当前生效的键位表（actionId -> 归一化键位）。
+ * 由 Library.config.prefs.shortcuts 归一化得来，设置面板改动后重新计算。
+ */
+let bindings = defaultBindings();
+
+/** 从配置里重算键位表。设置面板保存后调用。 */
+export function reloadShortcuts() {
+  bindings = normalizeBindings(Library.config?.prefs?.shortcuts || {});
+  return bindings;
+}
+
+/* 订阅放在模块作用域：键位表是纯计算，不依赖 start() 是否跑完，
+   这样即使应用停在欢迎屏，改键也能立即生效、测试也更好写。 */
+bus.on(EV.SHORTCUTS, () => reloadShortcuts());
+
+/** 供设置面板 / 测试读取当前生效的键位。 */
+export function getShortcuts() {
+  return { ...bindings };
+}
+
+/** 各动作的处理函数。键位只是「怎么触发」，动作本身在这里。 */
+const SHORTCUT_HANDLERS = {
+  new: () => bus.emit(EV.NEW),
+  save: () => Editor.save(),
+  search: () => {
+    const box = document.querySelector('.searchbox input');
+    if (box) { box.focus(); box.select(); }
+  },
+  focus: () => toggleFocus(),
+  cycleMode: () => {
+    const order = ['edit', 'split', 'preview'];
+    const cur = document.getElementById('app')?.dataset.mode || 'split';
+    const next = order[(order.indexOf(cur) + 1) % order.length];
+    Editor.setMode(next);
+    toast(`已切换到「${next === 'edit' ? '编辑' : next === 'split' ? '分屏' : '预览'}」`, 'info', 1200);
+  },
+  aiPolish: () => { if (aiReady()) bus.emit(EV.ACTION_POLISH); },
+  aiTitle: () => { if (aiReady()) bus.emit(EV.ACTION_TITLE); },
+};
+
 document.addEventListener('keydown', (e) => {
   if (!state.ready) return;
   // 全屏大日历打开时由它自己接管键盘
   if (state.bigcalOpen) return;
-  const mod = e.metaKey || e.ctrlKey;
   const tag = (e.target.tagName || '').toLowerCase();
   const typing = tag === 'input' || tag === 'textarea';
 
-  if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); Editor.save(); return; }
-
-  if (mod && e.key.toLowerCase() === 'n') {
-    e.preventDefault();
-    bus.emit(EV.NEW);
-    return;
-  }
-
-  if (mod && e.key.toLowerCase() === 'k') {
-    e.preventDefault();
-    const box = document.querySelector('.searchbox input');
-    if (box) { box.focus(); box.select(); }
-    return;
-  }
-
-  if (mod && e.shiftKey && e.key.toLowerCase() === 'f') {
-    e.preventDefault();
-    bus.emit(EV.FOCUS);
-    return;
-  }
-
+  // Esc 永远保留：关闭弹层 / 退出专注模式，不参与自定义
   if (e.key === 'Escape') {
-    if (state.focus) { bus.emit(EV.FOCUS); return; }
+    if (state.focus) {
+      // 全屏由浏览器自己接管 Esc（它先退全屏、我们不抢），这里只处理布局。
+      // 若没有全屏可退（例如从菜单进入、全屏请求被拒），才主动切回普通布局。
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs) toggleFocus(false);
+      return;
+    }
     closePopover();
     if (typing) e.target.blur();
+    return;
+  }
+
+  const hit = fromEvent(e);
+  if (!hit) return;
+
+  for (const id of Object.keys(bindings)) {
+    if (bindings[id] !== hit) continue;
+    const handler = SHORTCUT_HANDLERS[id];
+    if (!handler) continue;
+    e.preventDefault();
+    handler();
+    return;
   }
 });
 
