@@ -787,8 +787,9 @@ head('[12] 体重面板');
   ok('面板记住当前单位', panel.getUnit() === 'jin');
 
   /* ---- 按斤录入（换一个时刻，避免与上一条落在同一分钟） ---- */
+  /* 时间一律相对「今天」动态生成：写死日期的话，隔些天就会落到默认 30 天区间外 */
   const timeInput = root.querySelectorAll('.weight-time')[0];
-  timeInput.value = '2026-10-06T08:00';
+  timeInput.value = `${dayOf(-1)}T08:00`;
   num.value = '132';
   addBtn.fire('click', { stopPropagation() {} });
   await tick();
@@ -800,7 +801,7 @@ head('[12] 体重面板');
   /* ---- 同一分钟重复提交：覆盖而不是追加 ---- */
   {
     const n = Weight.records.length;
-    timeInput.value = '2026-10-06T08:00';   // 与上一条同一分钟
+    timeInput.value = `${dayOf(-1)}T08:00`;   // 与上一条同一分钟
     num.value = '134';                       // 134 斤 = 67 kg
     addBtn.fire('click', { stopPropagation() {} });
     await tick();
@@ -899,7 +900,7 @@ head('[12] 体重面板');
   ok('刚设目标时完成度为 0%',
     root.querySelectorAll('.weight-goal__pct')[0].textContent === '0%');
 
-  timeInput.value = '2026-10-18T08:00';
+  timeInput.value = `${dayOf(1)}T08:00`;
   num.value = '64.4';
   addBtn.fire('click', { stopPropagation() {} });
   await tick();
@@ -910,7 +911,7 @@ head('[12] 体重面板');
     root.querySelectorAll('.weight-goal__remain').some((n) => n.textContent.includes('还差')));
 
   // 记到目标值，应显示「已达成」
-  timeInput.value = '2026-10-19T08:00';
+  timeInput.value = `${dayOf(2)}T08:00`;
   num.value = '63';
   addBtn.fire('click', { stopPropagation() {} });
   await tick();
@@ -955,6 +956,92 @@ head('[12] 体重面板');
   panel2.modal.close();
 
   await Weight.clear();
+}
+
+/* ==========================================================================
+   13. 动效引擎与新版卡片（fx.js / list.js / insights.js / store.js）
+   ========================================================================== */
+head('[13] 动效引擎与新版卡片');
+
+{
+  const { Fx } = await import('../js/fx.js');
+  const { applyAccent, state: st } = await import('../js/store.js');
+  const { List } = await import('../js/list.js');
+
+  noThrow('Fx.mount() 在 shim 环境不抛异常', () => Fx.mount());
+  noThrow('重复 mount 有守卫', () => Fx.mount());
+
+  /* 强调色切换写入 <html data-accent>，非法值回落 */
+  applyAccent('amber');
+  ok('applyAccent 写入 data-accent', document.documentElement.getAttribute('data-accent') === 'amber');
+  ok('applyAccent 同步 state', st.accent === 'amber');
+  applyAccent('bogus');
+  ok('非法强调色回落黛青', st.accent === 'teal'
+    && document.documentElement.getAttribute('data-accent') === 'teal');
+
+  /* countUp：ms=0 同步落定（shim 的 rAF 是 setTimeout，避免异步等待） */
+  const tn = document.createTextNode('0');
+  Fx.countUp(tn, 7, 0);
+  ok('countUp 落定到目标值', tn.textContent === '7');
+
+  /* 文档级 click 委托遇到无 closest 的目标必须静默跳过
+     （回归：快捷键面板的「外部点击取消录制」用裸节点 fireDoc('click')） */
+  let fxClickThrew = false;
+  try { fireDoc('click', { target: el('div') }); } catch { fxClickThrew = true; }
+  ok('fx 的 click 委托对裸节点不抛错', !fxClickThrew);
+
+  /* ---- 条目卡片：日历撕页结构 ---- */
+  Library.entries.length = 0;
+  Library.entries.push(
+    { id: 'e1', title: '岁末随笔', date: dayOf(0), updated: `${dayOf(0)}T10:00`,
+      excerpt: '给这一年画个逗号', mood: '😄', tags: ['生活'], words: 120, images: [], pinned: false, notebook: '个人' },
+    { id: 'e2', title: '旧日笔记', date: dayOf(-1), updated: `${dayOf(-1)}T09:00`,
+      excerpt: '', mood: '', tags: [], words: 30, images: [], pinned: false, notebook: '个人' },
+  );
+  st.view = 'timeline';
+  st.query = '';
+  List.mount();
+  List.render();
+
+  const listBody = document.getElementById('listpane').querySelector('.listpane__body');
+  const entries = listBody.querySelectorAll('.entry');
+  ok('渲染出两条条目', entries.length === 2, String(entries.length));
+  ok('条目带软倾斜档位', entries[0].dataset.tilt === 'soft');
+  ok('日期撕页显示今天的日号',
+    entries[0].querySelector('.entry__day').textContent === String(new Date().getDate()));
+  ok('日期撕页带月份', entries[0].querySelector('.entry__mon').textContent.includes('月'));
+  ok('今天的条目带朱砂印记类', entries[0].classList.contains('is-today'));
+  ok('昨天的条目不带今日印记', !entries[1].classList.contains('is-today'));
+  ok('标题与摘要在正文列', !!entries[0].querySelector('.entry__body .entry__title')
+    && !!entries[0].querySelector('.entry__body .entry__excerpt'));
+
+  /* ---- 欢迎屏：boot 停在欢迎屏时应已盖好「私記」印 ---- */
+  const wel = document.getElementById('welcome');
+  ok('欢迎卡是 hero 倾斜档', wel.querySelector('.welcome__card')?.dataset.tilt === 'hero');
+  ok('欢迎卡盖了私記印', !!wel.querySelector('.welcome__seal'));
+
+  /* ---- 入场瀑布：导航才播，保存重渲染不重放 ---- */
+  ok('首次渲染带 is-fresh', listBody.classList.contains('is-fresh'));
+  List.render();
+  ok('同签名重渲染不重放入场', !listBody.classList.contains('is-fresh'));
+  st.view = 'calendar';
+  List.render();
+  ok('切换视图重新入场', listBody.classList.contains('is-fresh'));
+  st.view = 'timeline';
+  List.render();
+
+  /* ---- 回顾条：类名驱动，不再依赖内联样式 ---- */
+  const stripHost = el('div');
+  noThrow('renderStrip 首次构建', () => Insights.renderStrip(stripHost));
+  ok('回顾条容器存在', !!stripHost.querySelector('.strip'));
+  ok('统计卡带 3 个统计块', stripHost.querySelectorAll('.stat-block').length === 3);
+  ok('统计卡可倾斜', stripHost.querySelectorAll('.stats-card')[0].dataset.tilt === 'card');
+  ok('三个回顾按钮', stripHost.querySelectorAll('.stats-card__actions .btn').length === 3);
+  noThrow('renderStrip 重渲染不抛异常', () => Insights.renderStrip(stripHost));
+
+  Library.entries.length = 0;
+  Insights.renderStrip(stripHost);
+  ok('无日记时回顾条为空', stripHost.children.length === 0);
 }
 
 /* ==========================================================================

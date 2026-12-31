@@ -229,6 +229,7 @@ const REQUIRED = [
   'js/llm.js', 'js/llm-panel.js', 'js/ai-actions.js', 'js/editor-menus.js',
   'js/shortcuts.js', 'js/shortcut-panel.js',
   'js/weight.js', 'js/weight-panel.js', 'js/weight-chart.js', 'js/weight-store.js',
+  'js/fx.js',
 ];
 for (const f of REQUIRED) ok(`存在 ${f}`, fs.existsSync(path.join(ROOT, f)));
 

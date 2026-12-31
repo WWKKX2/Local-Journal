@@ -5,8 +5,9 @@
 import { Library } from './library.js';
 import { bus, EV, state } from './store.js';
 import { icon } from './icons.js';
-import { el, toISODate, addDays, parseDate, escapeHtml, excerpt } from './utils.js';
+import { el, toISODate, addDays, parseDate, excerpt } from './utils.js';
 import { openModal, toast } from './dialogs.js';
+import { Fx } from './fx.js';
 
 const HEAT_WEEKS = 26;
 
@@ -96,48 +97,50 @@ function totals() {
 
 function renderStrip(container) {
   if (!container) return;
+  // 首次搭建才播数字滚动；保存等触发的重渲染不重放
+  const firstBuild = container.childElementCount === 0;
   container.innerHTML = '';
   if (!Library.entries.length) return;
 
-  const box = el('div', { style: 'padding:0 6px 10px;display:flex;flex-direction:column;gap:8px' });
+  const box = el('div', { class: 'strip' });
 
   const otd = onThisDay();
   if (otd.length) {
     const e = otd[0];
     const years = new Date().getFullYear() - Number(e.date.slice(0, 4));
     box.append(el('button', {
-      class: 'card', type: 'button',
-      style: 'text-align:left;cursor:pointer;padding:12px;border-color:rgba(0,122,255,.28);background:var(--accent-soft)',
-      html: `<div class="row" style="gap:6px;margin-bottom:5px;color:var(--accent);font-size:11.5px;font-weight:600">
-               ${icon('sparkles', 13)}<span>${years} 年前的今天</span></div>
-             <div style="font-size:13.5px;font-weight:600;margin-bottom:3px">${escapeHtml(e.title || '无标题')}</div>
-             <div style="font-size:12px;color:var(--text-2);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${escapeHtml(excerpt(e.body, 70))}</div>`,
+      class: 'card otd-card', type: 'button', dataset: { tilt: 'card' },
       onclick: () => bus.emit(EV.SELECT, e),
-    }));
+    }, [
+      el('div', { class: 'otd-card__kicker', html: icon('sparkles', 13) + '<span>那年今日</span>' }),
+      el('div', { class: 'otd-card__years', html: `<span class="otd-card__n">${years}</span>年前的今天` }),
+      el('div', { class: 'otd-card__title', text: e.title || '无标题' }),
+      el('div', { class: 'otd-card__excerpt', text: excerpt(e.body, 70) }),
+    ]));
   }
 
   const t = totals();
   const s = streak();
 
-  box.append(el('div', { class: 'card', style: 'padding:12px' }, [
-    el('div', { class: 'row', style: 'gap:0' }, [
-      statBlock(s, '连续记录', '天'),
-      statBlock(t.count, '累计', '篇'),
-      statBlock(t.words, '累计', '字'),
+  box.append(el('div', { class: 'card stats-card', dataset: { tilt: 'card' } }, [
+    el('div', { class: 'stats-card__row' }, [
+      statBlock(s, '连续记录', '天', firstBuild),
+      statBlock(t.count, '累计', '篇', firstBuild),
+      statBlock(t.words, '累计', '字', firstBuild),
     ]),
-    el('div', { class: 'row', style: 'gap:6px;margin-top:11px' }, [
+    el('div', { class: 'stats-card__actions' }, [
       el('button', {
-        class: 'btn btn--sm btn--tinted', type: 'button', style: 'flex:1',
+        class: 'btn btn--sm btn--tinted', type: 'button',
         html: icon('shuffle', 14) + '<span>随机回顾</span>',
         onclick: () => random(),
       }),
       el('button', {
-        class: 'btn btn--sm', type: 'button', style: 'flex:1',
+        class: 'btn btn--sm', type: 'button',
         html: icon('flame', 14) + '<span>热力图</span>',
         onclick: () => openHeatmap(),
       }),
       el('button', {
-        class: 'btn btn--sm', type: 'button', style: 'flex:1',
+        class: 'btn btn--sm', type: 'button',
         html: icon('smile', 14) + '<span>心情趋势</span>',
         onclick: () => openMoodTrend(),
       }),
@@ -147,13 +150,15 @@ function renderStrip(container) {
   container.append(box);
 }
 
-function statBlock(value, label, unit) {
-  return el('div', { style: 'flex:1;text-align:center' }, [
-    el('div', { style: 'font-size:19px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums' }, [
-      document.createTextNode(String(value)),
-      el('span', { style: 'font-size:11px;font-weight:500;color:var(--text-3);margin-left:2px', text: unit }),
-    ]),
-    el('div', { style: 'font-size:11px;color:var(--text-3);margin-top:1px', text: label }),
+function statBlock(value, label, unit, animate = false) {
+  const num = el('span', { class: 'stat-block__value' }, [
+    document.createTextNode(String(value)),
+    unit ? el('span', { class: 'stat-block__unit', text: unit }) : null,
+  ]);
+  if (animate) Fx.countUp(num.firstChild, value);
+  return el('div', { class: 'stat-block' }, [
+    num,
+    el('div', { class: 'stat-block__label', text: label }),
   ]);
 }
 
@@ -185,7 +190,7 @@ function openHeatmap() {
   let lastMonth = -1;
 
   for (let w = 0; w < HEAT_WEEKS; w++) {
-    const col = el('div', { class: 'heat__col' });
+    const col = el('div', { class: 'heat__col', style: `--w:${w}` });
     for (let d = 0; d < 7; d++) {
       const iso = toISODate(cursor);
       const words = counts.get(iso) || 0;
@@ -229,12 +234,12 @@ function openHeatmap() {
     title: '写作热力图',
     wide: true,
     body: el('div', {}, [
-      el('div', { class: 'row', style: 'gap:0;margin-bottom:16px' }, [
-        statBlock(s, '当前连续', '天'),
-        statBlock(t.days, '有记录', '天'),
-        statBlock(activeDays, '近半年活跃', '天'),
-        statBlock(t.words, '累计', '字'),
-      ]),
+    el('div', { class: 'row', style: 'gap:0;margin-bottom:16px' }, [
+      statBlock(s, '当前连续', '天', true),
+      statBlock(t.days, '有记录', '天', true),
+      statBlock(activeDays, '近半年活跃', '天', true),
+      statBlock(t.words, '累计', '字', true),
+    ]),
       el('div', { style: 'font-size:12px;color:var(--text-3);margin-bottom:6px', text: `最近 ${HEAT_WEEKS} 周` }),
       monthRow,
       grid,
@@ -320,12 +325,12 @@ function buildMoodSvg(points, days) {
     parts.push(`<text x="${PAD.l - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="var(--text-3)">${s}</text>`);
   }
 
-  // 折线 + 面积
+  // 折线 + 面积（class 供 CSS 描线动画；pathLength=1 让 dashoffset 与长度无关）
   for (const seg of segs) {
     if (seg.length >= 2) {
       const d = seg.map((p, i) => `${i ? 'L' : 'M'}${xFor(p.iso).toFixed(1)},${yFor(p.score).toFixed(1)}`).join(' ');
-      parts.push(`<path d="${d} L${xFor(seg[seg.length - 1].iso).toFixed(1)},${yBottom.toFixed(1)} L${xFor(seg[0].iso).toFixed(1)},${yBottom.toFixed(1)} Z" fill="var(--accent-soft)" stroke="none"/>`);
-      parts.push(`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+      parts.push(`<path class="mood-area" d="${d} L${xFor(seg[seg.length - 1].iso).toFixed(1)},${yBottom.toFixed(1)} L${xFor(seg[0].iso).toFixed(1)},${yBottom.toFixed(1)} Z" fill="var(--accent-soft)" stroke="none"/>`);
+      parts.push(`<path class="mood-line" pathLength="1" d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
     }
   }
 
@@ -370,13 +375,7 @@ function buildMoodChart(days) {
   const best = points.reduce((a, b) => (b.score > a.score ? b : a));
   const worst = points.reduce((a, b) => (b.score < a.score ? b : a));
 
-  const stat = (value, label, unit = '') => el('div', { style: 'flex:1;text-align:center' }, [
-    el('div', { style: 'font-size:19px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums' }, [
-      document.createTextNode(String(value)),
-      unit ? el('span', { style: 'font-size:11px;font-weight:500;color:var(--text-3);margin-left:2px', text: unit }) : null,
-    ]),
-    el('div', { style: 'font-size:11px;color:var(--text-3);margin-top:1px', text: label }),
-  ]);
+  const stat = (value, label, unit = '') => statBlock(value, label, unit);
 
   // ---- 分布 ----
   const counts = new Map();

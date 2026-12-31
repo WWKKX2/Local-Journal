@@ -14,9 +14,10 @@
   padding: 4px 4px 10px;
 }
 .cal__month {
-  font-size: 14.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
 }
 .cal__nav { margin-left: auto; display: flex; gap: 2px; }
 
@@ -50,7 +51,8 @@
 }
 .cal__day:hover { background: var(--bg-hover); }
 .cal__day.is-out { color: var(--text-3); opacity: 0.45; }
-.cal__day.is-today { color: var(--accent); font-weight: 700; }
+/* 今天用朱砂——「今日」是盖章的日子；选中态仍是强调色（写在后面覆盖） */
+.cal__day.is-today { color: var(--seal); font-weight: 700; }
 .cal__day.is-selected { background: var(--accent); color: #fff; font-weight: 600; }
 .cal__day.is-selected .cal__dot { background: #fff !important; }
 
@@ -69,21 +71,30 @@
   overflow-x: auto;
   padding-bottom: 4px;
 }
-.heat__col { display: flex; flex-direction: column; gap: 3px; }
+.heat__col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* 打开热力图时按列绽放（--w 由 insights.js 写入，26 列封顶） */
+  animation: heat-col-in 400ms var(--ease-out) backwards;
+  animation-delay: calc(var(--w, 0) * 18ms);
+}
+@keyframes heat-col-in {
+  from { opacity: 0; translate: 0 8px; }
+  to   { opacity: 1; translate: 0 0; }
+}
 .heat__cell {
   width: 11px; height: 11px;
-  border-radius: 2.5px;
+  border-radius: 3px;
   background: var(--bg-input);
   transition: transform var(--ease);
 }
 .heat__cell:hover { transform: scale(1.35); }
-.heat__cell[data-lv="1"] { background: rgba(0, 122, 255, 0.28); }
-.heat__cell[data-lv="2"] { background: rgba(0, 122, 255, 0.50); }
-.heat__cell[data-lv="3"] { background: rgba(0, 122, 255, 0.72); }
+/* 分级色跟随当前强调色（color-mix），三套主题自动适配 */
+.heat__cell[data-lv="1"] { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+.heat__cell[data-lv="2"] { background: color-mix(in srgb, var(--accent) 50%, transparent); }
+.heat__cell[data-lv="3"] { background: color-mix(in srgb, var(--accent) 72%, transparent); }
 .heat__cell[data-lv="4"] { background: var(--accent); }
-[data-theme="dark"] .heat__cell[data-lv="1"] { background: rgba(10, 132, 255, 0.30); }
-[data-theme="dark"] .heat__cell[data-lv="2"] { background: rgba(10, 132, 255, 0.52); }
-[data-theme="dark"] .heat__cell[data-lv="3"] { background: rgba(10, 132, 255, 0.76); }
 
 /* ========================= 心情趋势图 ========================= */
 
@@ -109,6 +120,19 @@
 }
 .mood-chart__svg circle { transition: r var(--ease); }
 .mood-chart__svg circle:hover { r: 5.5; }
+
+/* 折线描线：pathLength=1 + dashoffset 1→0。基础态 dashoffset 为 0，
+   动画不支持 / 被禁用时折线依然完整可见。面积随后渐显。 */
+.mood-chart__svg .mood-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: line-draw 800ms var(--ease-out) backwards;
+}
+.mood-chart__svg .mood-area { animation: fade 600ms var(--ease-out) 240ms backwards; }
+@keyframes line-draw {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
 
 .mood-dist { display: flex; flex-direction: column; gap: 5px; }
 .mood-dist__row { display: flex; align-items: center; gap: 8px; }
@@ -165,6 +189,13 @@
 }
 .weight-chart__svg circle { transition: r var(--ease); }
 .weight-chart__svg circle:hover { r: 5; }
+/* 体重折线与心情折线共用描线动画（pathLength=1） */
+.weight-chart__svg .mood-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: line-draw 800ms var(--ease-out) backwards;
+}
+.weight-chart__svg .mood-area { animation: fade 600ms var(--ease-out) 240ms backwards; }
 
 .weight-chart__foot {
   margin-top: 8px;
@@ -223,9 +254,10 @@
 }
 
 .bigcal__title {
-  font-size: 23px;
+  font-family: var(--font-display);
+  font-size: 26px;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: 0.01em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -340,7 +372,7 @@
   height: 23px;
   margin: -4px 0 -4px -5px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--seal);
   color: #fff;
   font-weight: 700;
 }

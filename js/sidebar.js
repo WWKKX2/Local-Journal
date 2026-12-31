@@ -3,11 +3,11 @@
    导航 / 日记本 / 标签 / 主题 / 设置
    ========================================================================== */
 
-import { state, bus, EV, applyTheme } from './store.js';
+import { state, bus, EV, applyTheme, applyAccent, ACCENTS } from './store.js';
 import { Library } from './library.js';
 import { Storage } from './storage.js';
-import { icon } from './icons.js';
-import { el, colorForTag } from './utils.js';
+import { icon, iconFilled } from './icons.js';
+import { el, colorForTag, openAuthorPage } from './utils.js';
 import { promptDialog, confirmDialog, toast, popover, closePopover } from './dialogs.js';
 
 let refs = {};
@@ -41,8 +41,12 @@ function mount() {
   refs.switchBtn = el('button', { class: 'iconbtn', type: 'button', 'data-tip': '切换日记库', html: icon('folderOpen', 17) });
   refs.switchBtn.addEventListener('click', switchLibrary);
 
+  // 作者主页：exe 里走系统默认浏览器（__wbOpenAuthor），浏览器里新标签页打开
+  refs.homeBtn = el('button', { class: 'iconbtn', type: 'button', 'data-tip': '作者主页 · GitHub', 'aria-label': '作者主页 · GitHub', html: iconFilled('github', 15) });
+  refs.homeBtn.addEventListener('click', openAuthorPage);
+
   const foot = el('div', { class: 'sidebar__foot' }, [
-    refs.themeBtn, refs.settingsBtn,
+    refs.themeBtn, refs.settingsBtn, refs.homeBtn,
     el('div', { class: 'grow' }),
     refs.switchBtn,
   ]);
@@ -277,18 +281,40 @@ function openThemeMenu() {
     { id: 'light', label: '浅色', ic: 'sun' },
     { id: 'dark', label: '深色', ic: 'moon' },
   ];
-  const box = el('div', { style: 'width:170px' });
+  const box = el('div', { style: 'width:180px' });
   for (const o of opts) {
     box.append(el('button', {
       class: 'menu-item', type: 'button',
       html: icon(state.theme === o.id ? 'check' : o.ic, 15) + `<span>${o.label}</span>`,
-      onclick: async () => {
+      onclick: async (e) => {
         closePopover();
-        applyTheme(o.id);
+        applyTheme(o.id, e);
         Library.config.prefs.theme = o.id;
-        await Library.saveConfig();
         renderThemeIcon();
         bus.emit(EV.CONFIG);
+        await Library.saveConfig();
+      },
+    }));
+  }
+
+  // 强调色三选一：黛青 / 琥珀 / 藏蓝，与亮暗主题正交
+  box.append(el('div', { class: 'menu-sep' }));
+  box.append(el('div', {
+    style: 'padding:2px 9px 4px;font-size:11px;color:var(--text-3);letter-spacing:.04em',
+    text: '强调色',
+  }));
+  for (const a of ACCENTS) {
+    box.append(el('button', {
+      class: 'menu-item', type: 'button',
+      html: (state.accent === a.id ? icon('check', 15) : `<span class="swatch swatch--${a.id}"></span>`)
+        + `<span>${a.label}</span>`,
+      onclick: async (e) => {
+        closePopover();
+        applyAccent(a.id, e);
+        Library.config.prefs.accent = a.id;
+        bus.emit(EV.CONFIG);
+        toast(`已切换到「${a.label}」`, 'ok', 1400);
+        await Library.saveConfig();
       },
     }));
   }

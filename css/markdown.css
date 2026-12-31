@@ -64,7 +64,7 @@
      这里刻意不使用 white-space: pre-wrap，避免与转换后的标记叠加出双倍空白 */
 }
 
-/* 标题：字距 -0.02em，字重 600–700 */
+/* 标题：字距 -0.02em，字重 600–700；一二级标题用展示衬线，编辑感 */
 .md h1, .md h2, .md h3, .md h4, .md h5, .md h6 {
   letter-spacing: -0.02em;
   font-weight: 650;
@@ -75,9 +75,11 @@
 }
 .md > :first-child { margin-top: 0; }
 
-.md h1 { font-size: 1.72em; font-weight: 700; }
+.md h1 { font-family: var(--font-display); font-size: 1.72em; font-weight: 700; letter-spacing: 0; }
 .md h2 {
+  font-family: var(--font-display);
   font-size: 1.42em;
+  letter-spacing: 0;
   padding-bottom: 0.28em;
   border-bottom: 1px solid var(--divider);
 }
@@ -145,6 +147,9 @@
   border-radius: 0 var(--radius-card) var(--radius-card) 0;
   background: var(--bg-hover);
   color: var(--text-2);
+  /* 引文用衬线：像从书里抄下来的一段 */
+  font-family: var(--font-display);
+  font-size: 1.02em;
 }
 .md blockquote > :last-child { margin-bottom: 0; }
 
@@ -229,17 +234,16 @@
 
 /* ========================= 语法高亮（极简） ========================= */
 
-.hl-key { color: #AF52DE; }
-.hl-str { color: #34C759; }
-.hl-num { color: #FF9500; }
+.hl-key { color: #9A4FCB; }
+.hl-str { color: #2E8B57; }
+.hl-num { color: #C77E23; }
 .hl-com { color: var(--text-3); font-style: italic; }
-.hl-fn  { color: #007AFF; }
-.hl-tag { color: #FF3B30; }
-[data-theme="dark"] .hl-key { color: #BF5AF2; }
-[data-theme="dark"] .hl-str { color: #30D158; }
-[data-theme="dark"] .hl-num { color: #FF9F0A; }
-[data-theme="dark"] .hl-fn  { color: #0A84FF; }
-[data-theme="dark"] .hl-tag { color: #FF453A; }
+.hl-fn  { color: var(--accent); }
+.hl-tag { color: #CC3B2E; }
+[data-theme="dark"] .hl-key { color: #B57EDC; }
+[data-theme="dark"] .hl-str { color: #5FA97C; }
+[data-theme="dark"] .hl-num { color: #D99A45; }
+[data-theme="dark"] .hl-tag { color: #E0604F; }
 
 /* ========================= 图片灯箱 ========================= */
 

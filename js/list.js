@@ -16,6 +16,13 @@ import { confirmDialog, toast } from './dialogs.js';
 let refs = {};
 let renderToken = 0;
 
+/* 入场瀑布只在「用户导航」（首次挂载 / 切视图 / 换筛选 / 搜索）时播放；
+   保存触发的重渲染签名不变，绝不重放，避免每次落盘列表都闪一遍。 */
+let lastSig = '';
+let freshRender = false;
+let freshTimer = 0;
+let staggerIdx = 0;
+
 export const List = {
   mount,
   render,
@@ -102,6 +109,18 @@ function render() {
   refs.strip.hidden = !!(state.query || state.view !== 'timeline');
   refs.body.innerHTML = '';
 
+  const sig = [state.view, state.query, state.activeTag, state.activeNotebook, state.pinnedOnly].join('|');
+  freshRender = sig !== lastSig;
+  lastSig = sig;
+  staggerIdx = 0;
+  refs.body.classList.toggle('is-fresh', freshRender);
+  clearTimeout(freshTimer);
+  if (freshRender) {
+    freshTimer = setTimeout(() => {
+      if (refs.body) refs.body.classList.remove('is-fresh');
+    }, 900);
+  }
+
   if (state.view === 'trash') { renderTrash(); return; }
   if (state.view === 'calendar') { renderCalendar(); return; }
   renderTimeline();
@@ -183,14 +202,24 @@ function renderTimeline() {
   }
 }
 
-/* ========================= 条目卡片 ========================= */
+/* ========================= 条目卡片 =========================
+   「日历撕页」式卡片：左侧衬线大日期 + 虚线撕口，右侧标题 / 摘要 / 元信息。
+   data-tilt="soft" 交给 fx.js 做微倾斜与指针高光，日期页 translateZ 浮得更高。 */
 
 function entryCard(e, q = '', snippet = '') {
   const node = el('button', {
-    class: 'entry' + (state.activeId === e.id ? ' is-active' : ''),
-    type: 'button', dataset: { id: e.id },
+    class: 'entry' + (state.activeId === e.id ? ' is-active' : '') +
+           (e.date === toISODate() ? ' is-today' : ''),
+    type: 'button', dataset: { id: e.id, tilt: 'soft' },
+    style: freshRender ? `--i:${Math.min(staggerIdx++, 10)}` : null,
     onclick: () => bus.emit(EV.SELECT, e),
   });
+
+  const leaf = el('div', { class: 'entry__leaf' }, [
+    el('div', { class: 'entry__day', text: String(Number(e.date.slice(8, 10)) || '') }),
+    el('div', { class: 'entry__mon', text: `${Number(e.date.slice(5, 7)) || ''}月` }),
+  ]);
+  const body = el('div', { class: 'entry__body' });
 
   const top = el('div', { class: 'entry__top' });
   if (e.pinned) top.append(el('span', { class: 'entry__pin', html: icon('pin', 13) }));
@@ -199,10 +228,10 @@ function entryCard(e, q = '', snippet = '') {
     html: q ? mark(e.title || '无标题', q) : escapeHtml(e.title || '无标题'),
   }));
   top.append(el('span', { class: 'entry__time', text: e.updated ? formatClock(e.updated) : '' }));
-  node.append(top);
+  body.append(top);
 
   const text = snippet || e.excerpt;
-  if (text) node.append(el('div', { class: 'entry__excerpt', html: q ? mark(text, q) : escapeHtml(text) }));
+  if (text) body.append(el('div', { class: 'entry__excerpt', html: q ? mark(text, q) : escapeHtml(text) }));
 
   const meta = el('div', { class: 'entry__meta' });
   if (e.mood) meta.append(el('span', { class: 'entry__emoji', text: e.mood }));
@@ -218,14 +247,15 @@ function entryCard(e, q = '', snippet = '') {
   if (e.notebook && e.notebook !== Library.config.notebooks[0]) {
     meta.append(el('span', { class: 'pill pill--sm', text: e.notebook }));
   }
-  if (meta.childElementCount) node.append(meta);
+  if (meta.childElementCount) body.append(meta);
 
   if (e.images && e.images.length) {
     const thumb = el('img', { class: 'entry__thumb', alt: '', loading: 'lazy' });
     resolveAsset(e.images[0]).then((url) => { if (url) thumb.src = url; else thumb.remove(); });
-    node.append(thumb);
+    body.append(thumb);
   }
 
+  node.append(leaf, body);
   return node;
 }
 

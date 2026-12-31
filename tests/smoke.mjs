@@ -1323,6 +1323,50 @@ head('[16] 光标格式探测');
 }
 
 /* ==========================================================================
+   17. 动效引擎纯函数与强调色（fx.js / store.js）
+   ========================================================================== */
+head('[17] 动效引擎纯函数与强调色');
+
+{
+  const { tiltFor, TILT_MAX, countUp, MAGNET } = await import('../js/fx.js');
+  const { ACCENTS, normalizeAccent, state } = await import('../js/store.js');
+
+  const c = tiltFor(0.5, 0.5, 'hero');
+  ok('指针在中心不倾斜', c.rx === 0 && c.ry === 0);
+
+  const tl = tiltFor(0, 0, 'hero');
+  ok('左上角倾斜到上限（rx+ / ry-）',
+    Math.abs(tl.rx - TILT_MAX.hero) < 1e-9 && Math.abs(tl.ry + TILT_MAX.hero) < 1e-9,
+    JSON.stringify(tl));
+  const br = tiltFor(1, 1, 'hero');
+  ok('右下角倾斜方向相反',
+    Math.abs(br.rx + TILT_MAX.hero) < 1e-9 && Math.abs(br.ry - TILT_MAX.hero) < 1e-9);
+
+  ok('越界坐标先夹取再计算',
+    JSON.stringify(tiltFor(-3, 4, 'card')) === JSON.stringify(tiltFor(0, 1, 'card')));
+  ok('未知档位回落 card', tiltFor(1, 1, 'xxx').ry === TILT_MAX.card);
+  ok('列表条目档位更克制（5.5°）', TILT_MAX.soft === 5.5 && tiltFor(1, 0.5, 'soft').ry === 5.5);
+  ok('写意档：欢迎卡 16° / 回顾卡 11°', TILT_MAX.hero === 16 && TILT_MAX.card === 11);
+  ok('档位保持层级差 hero > card > soft',
+    TILT_MAX.hero > TILT_MAX.card && TILT_MAX.card > TILT_MAX.soft);
+  ok('磁吸参数（半径 140 / 最大位移 8）', MAGNET.radius === 140 && MAGNET.pull === 8);
+
+  const fake = { textContent: '' };
+  countUp(fake, 42, 0);
+  ok('countUp 时长为 0 直接落定', fake.textContent === '42');
+  countUp(fake, 0);
+  ok('countUp 目标 0 直接落定', fake.textContent === '0');
+  let cuThrew = false;
+  try { countUp(null, 5); } catch { cuThrew = true; }
+  ok('countUp 空节点不抛错', !cuThrew);
+
+  ok('强调色共三套', ACCENTS.length === 3 && ACCENTS.map((a) => a.id).join(',') === 'teal,amber,navy');
+  ok('合法强调色原样通过', normalizeAccent('amber') === 'amber' && normalizeAccent('navy') === 'navy');
+  ok('非法 / 缺省强调色回落黛青', normalizeAccent('pink') === 'teal' && normalizeAccent(undefined) === 'teal');
+  ok('默认强调色为黛青', state.accent === 'teal');
+}
+
+/* ==========================================================================
    结果
    ========================================================================== */
 console.log(`\n${'─'.repeat(52)}`);

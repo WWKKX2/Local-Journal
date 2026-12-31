@@ -37,6 +37,7 @@ export const DEFAULT_CONFIG = {
   goal: 500,
   prefs: {
     theme: 'system',
+    accent: 'teal',
     mode: 'split',
     sidebarWidth: 232,
     listWidth: 320,

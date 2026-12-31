@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#F6F3EE">
 <meta name="description" content="纯前端、零后端、零网络请求的本地 Markdown 日记工具">
 <title>日记 · 本地 Markdown 日记</title>
 <link rel="stylesheet" href="css/base.css">
@@ -12,11 +12,13 @@
 <link rel="stylesheet" href="css/calendar.css">
 <link rel="stylesheet" href="css/markdown.css">
 <script>
-  // 首屏防闪白：在样式生效前先套用上次的主题偏好（仅读本地 localStorage）
+  // 首屏防闪白：在样式生效前先套用上次的主题与强调色偏好（仅读本地 localStorage）
   try {
     var p = localStorage.getItem('journal:theme') || 'system';
     var d = p === 'dark' || (p === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light');
+    var a = localStorage.getItem('journal:accent');
+    if (a === 'amber' || a === 'navy') document.documentElement.setAttribute('data-accent', a);
   } catch (e) { /* 忽略 */ }
 </script>
 </head>

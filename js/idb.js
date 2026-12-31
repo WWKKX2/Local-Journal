@@ -29,7 +29,9 @@ function tx(mode, fn) {
     const store = t.objectStore(STORE);
     let result;
     try { result = fn(store); } catch (e) { reject(e); return; }
-    t.oncomplete = () => resolve(result && result.result !== undefined ? result.result : result);
+    // get 未命中时 request.result === undefined：必须原样返回 undefined，
+    // 不能把 IDBRequest 对象本身当成值返回——否则全新环境会被误判成「有一份待重新授权的日记库句柄」
+    t.oncomplete = () => resolve(result && typeof result === 'object' && 'result' in result ? result.result : result);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error);
   }));

@@ -101,8 +101,8 @@ export function buildWeightSvg(points, opts = {}) {
   if (list.length >= 2) {
     const d = list.map((p, i) => `${i ? 'L' : 'M'}${xFor(p.ts).toFixed(1)},${yFor(getValue(p)).toFixed(1)}`).join(' ');
     const yBottom = yFor(lo);
-    parts.push(`<path d="${d} L${xFor(list[list.length - 1].ts).toFixed(1)},${yBottom.toFixed(1)} L${xFor(list[0].ts).toFixed(1)},${yBottom.toFixed(1)} Z" fill="var(--accent-soft)" stroke="none"/>`);
-    parts.push(`<path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
+    parts.push(`<path class="mood-area" d="${d} L${xFor(list[list.length - 1].ts).toFixed(1)},${yBottom.toFixed(1)} L${xFor(list[0].ts).toFixed(1)},${yBottom.toFixed(1)} Z" fill="var(--accent-soft)" stroke="none"/>`);
+    parts.push(`<path class="mood-line" pathLength="1" d="${d}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`);
   }
 
   // ---- 数据点 ----

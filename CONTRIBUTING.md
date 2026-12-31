@@ -117,8 +117,9 @@ css/
    CSS 按关注点分文件（`base` / `layout` / `components` / `calendar` / `markdown`），
    不设行数上限——样式是线性的，行数不是可读性瓶颈，混关注点才是。
 
-   > 目前一个文件偏大，是已知待拆项：`css/components.css`（约 670 行）。
-   > `js/editor.js` 原先也逼近上限（582 行），已通过拆出 `js/editor-menus.js` 回到 516 行。
+   > 目前一个文件偏大，是已知待拆项：`css/components.css`（约 1294 行）。
+   > `js/editor.js` 原先也逼近上限（582 行），已通过拆出 `js/editor-menus.js` 回到 547 行
+   > （仍在 600 行硬上限内；另有 9 个 JS 模块略超 400 行软目标，清单见 `docs/issues.md`）。
    > 改动 `css/components.css` 时如果顺手，欢迎拆一下。
 2. **模块间不直接调用，优先走事件总线。** 例如编辑器要删除当前日记，是 `bus.emit(EV.ACTION_DELETE)`，由 `app.js` 统一处理，而不是让 `editor.js` 去 import `app.js`。
 3. **共享状态只在 `store.js` 里。** 改完 state 后 emit 对应事件，订阅者自行重渲染。

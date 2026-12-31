@@ -1,60 +1,86 @@
 /* ==========================================================================
    base.css — 设计令牌 / 重置 / 主题
-   遵循 Apple Human Interface Guidelines
+   设计语言「墨与纸 · Ink on Paper」：
+   暖纸底色 + 墨色文字 + 单一强调色 + 朱砂印记点缀。
+   强调色三套可选：黛青 teal（默认）/ 琥珀 amber / 藏蓝 navy，
+   由 <html data-accent="…"> 切换，与 data-theme（亮/暗）正交组合。
    ========================================================================== */
 
 :root {
-  /* 字体 */
+  /* 字体：UI 无衬线 + 展示衬线（全部系统本地字体，零网络） */
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
              "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-display: Georgia, "Times New Roman", "Songti SC", STSong, SimSun, serif;
   --font-mono: "SF Mono", ui-monospace, SFMono-Regular, "JetBrains Mono",
                Menlo, Consolas, monospace;
 
-  /* 强调色（亮） */
-  --accent: #007AFF;
-  --accent-hover: #0071EB;
-  --accent-soft: rgba(0, 122, 255, 0.12);
+  /* 强调色 · 黛青（默认） */
+  --accent: #0E7466;
+  --accent-hover: #0B5D52;
+  --accent-soft: rgba(14, 116, 102, 0.12);
 
-  /* 表面（亮） */
-  --bg-main: #FFFFFF;
-  --bg-sidebar: rgba(246, 246, 246, 0.72);
-  --bg-list: #FAFAFA;
-  --bg-elevated: #FFFFFF;
-  --bg-hover: rgba(0, 0, 0, 0.045);
-  --bg-active: rgba(0, 0, 0, 0.075);
-  --bg-input: rgba(120, 120, 128, 0.12);
-  --bg-code: rgba(120, 120, 128, 0.10);
+  /* 朱砂印记：只用于「今日 / 置顶 / 那年今日」这类印章语义，小面积 */
+  --seal: #C2452D;
+  --seal-soft: rgba(194, 69, 45, 0.12);
 
-  /* 文字（亮） */
-  --text-1: rgba(0, 0, 0, 0.88);
-  --text-2: rgba(0, 0, 0, 0.55);
-  --text-3: rgba(0, 0, 0, 0.32);
+  /* 表面 · 纸（亮） */
+  --bg-main: #F6F3EE;
+  --bg-sidebar: #EFEAE2;
+  --bg-list: #F1EDE6;
+  --bg-elevated: #FCFAF6;
+  --bg-hover: rgba(33, 29, 25, 0.05);
+  --bg-active: rgba(33, 29, 25, 0.08);
+  --bg-input: rgba(33, 29, 25, 0.07);
+  --bg-code: rgba(33, 29, 25, 0.06);
+
+  /* 文字 · 墨（亮） */
+  --text-1: #211D19;
+  --text-2: rgba(33, 29, 25, 0.62);
+  --text-3: rgba(33, 29, 25, 0.40);
 
   /* 分割线（亮） */
-  --divider: rgba(0, 0, 0, 0.08);
-  --divider-strong: rgba(0, 0, 0, 0.14);
+  --divider: rgba(33, 29, 25, 0.10);
+  --divider-strong: rgba(33, 29, 25, 0.18);
 
-  /* 语义色 */
-  --danger: #FF3B30;
-  --success: #34C759;
-  --warning: #FF9F0A;
-  --mood: #FF9500;
-  --purple: #AF52DE;
+  /* 语义色（纸感降饱和） */
+  --danger: #CC3B2E;
+  --success: #3E8E5A;
+  --warning: #C77E23;
+  --mood: #C77E23;
+  --purple: #9A4FCB;
 
   /* 圆角 */
-  --radius-card: 12px;
-  --radius-btn: 8px;
+  --radius-card: 14px;
+  --radius-btn: 10px;
   --radius-pill: 999px;
-  --radius-lg: 16px;
+  --radius-lg: 20px;
 
-  /* 阴影 */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06);
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.08);
-  --shadow-lg: 0 2px 8px rgba(0, 0, 0, 0.08), 0 20px 48px rgba(0, 0, 0, 0.16);
+  /* 阴影：墨色染色，不用纯黑 */
+  --shadow-sm: 0 1px 2px rgba(33, 29, 25, 0.05);
+  --shadow: 0 1px 2px rgba(33, 29, 25, 0.05), 0 8px 24px -6px rgba(33, 29, 25, 0.12);
+  --shadow-lg: 0 2px 6px rgba(33, 29, 25, 0.07), 0 24px 56px -12px rgba(33, 29, 25, 0.22);
+  /* 悬浮投影：写意档加深加长，卡片抬起来时影子要「坠」得住 */
+  --shadow-lift: 0 6px 16px -6px rgba(33, 29, 25, 0.16), 0 30px 60px -16px rgba(33, 29, 25, 0.34);
+
+  /* 3D 卡片高光（纸面光泽） */
+  --sheen: rgba(255, 255, 255, 0.38);
+
+  /* 幽灵墨字：欢迎屏背景的巨大衬线水印，亮暗两档各自调浓度 */
+  --ghost-ink: rgba(33, 29, 25, 0.045);
+
+  /* 纸纹颗粒：内联 SVG 噪点，本地 data URI，零网络 */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* 动效 */
-  --ease: 180ms cubic-bezier(0.2, 0, 0, 1);
-  --blur: saturate(180%) blur(30px);
+  --ease: 200ms cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* 写意弹簧：回正时允许更明显的过冲，卡片「弹」回纸面而不是「滑」回去 */
+  --ease-spring-big: cubic-bezier(0.22, 1.8, 0.36, 1);
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --dur-slow: 380ms;
+  --blur: saturate(180%) blur(14px);
 
   /* 布局 */
   --sidebar-w: 232px;
@@ -69,30 +95,75 @@
   --focus-ring: 0 0 0 3.5px var(--accent-soft);
 }
 
+/* ---- 强调色 · 琥珀 ---- */
+[data-accent="amber"] {
+  --accent: #B45309;
+  --accent-hover: #92400E;
+  --accent-soft: rgba(180, 83, 9, 0.12);
+}
+
+/* ---- 强调色 · 藏蓝 ---- */
+[data-accent="navy"] {
+  --accent: #2F5D8A;
+  --accent-hover: #274E75;
+  --accent-soft: rgba(47, 93, 138, 0.12);
+}
+
+/* ========================= 暗色 · 墨夜 =========================
+   注意顺序：暗色基础必须写在亮色强调之后（同特异性靠后者覆盖），
+   暗色下的各强调色变体特异性更高，放最后。 */
+
 [data-theme="dark"] {
-  --accent: #0A84FF;
-  --accent-hover: #3D9BFF;
-  --accent-soft: rgba(10, 132, 255, 0.20);
+  --accent: #4FB3A5;
+  --accent-hover: #6FC7BB;
+  --accent-soft: rgba(79, 179, 165, 0.18);
 
-  --bg-main: #1E1E1E;
-  --bg-sidebar: rgba(38, 38, 38, 0.72);
-  --bg-list: #252525;
-  --bg-elevated: #2C2C2E;
-  --bg-hover: rgba(255, 255, 255, 0.06);
-  --bg-active: rgba(255, 255, 255, 0.10);
-  --bg-input: rgba(120, 120, 128, 0.24);
-  --bg-code: rgba(255, 255, 255, 0.08);
+  --seal: #E0654A;
+  --seal-soft: rgba(224, 101, 74, 0.16);
 
-  --text-1: rgba(255, 255, 255, 0.92);
-  --text-2: rgba(255, 255, 255, 0.58);
-  --text-3: rgba(255, 255, 255, 0.34);
+  --bg-main: #161412;
+  --bg-sidebar: #1D1A17;
+  --bg-list: #1A1715;
+  --bg-elevated: #232019;
+  --bg-hover: rgba(237, 231, 221, 0.06);
+  --bg-active: rgba(237, 231, 221, 0.10);
+  --bg-input: rgba(237, 231, 221, 0.10);
+  --bg-code: rgba(237, 231, 221, 0.08);
 
-  --divider: rgba(255, 255, 255, 0.10);
-  --divider-strong: rgba(255, 255, 255, 0.18);
+  --text-1: #EDE7DD;
+  --text-2: rgba(237, 231, 221, 0.60);
+  --text-3: rgba(237, 231, 221, 0.38);
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
-  --shadow: 0 1px 3px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 2px 8px rgba(0, 0, 0, 0.5), 0 20px 48px rgba(0, 0, 0, 0.6);
+  --divider: rgba(237, 231, 221, 0.10);
+  --divider-strong: rgba(237, 231, 221, 0.18);
+
+  --danger: #E0604F;
+  --success: #5FA97C;
+  --warning: #D99A45;
+  --mood: #D99A45;
+  --purple: #B57EDC;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -6px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 2px 6px rgba(0, 0, 0, 0.5), 0 24px 56px -12px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 0 6px 16px -6px rgba(0, 0, 0, 0.5), 0 30px 60px -16px rgba(0, 0, 0, 0.72);
+
+  --sheen: rgba(255, 255, 255, 0.10);
+  --ghost-ink: rgba(237, 231, 221, 0.05);
+
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+[data-theme="dark"][data-accent="amber"] {
+  --accent: #E0A458;
+  --accent-hover: #EBB977;
+  --accent-soft: rgba(224, 164, 88, 0.18);
+}
+
+[data-theme="dark"][data-accent="navy"] {
+  --accent: #7FA8CC;
+  --accent-hover: #97BADA;
+  --accent-soft: rgba(127, 168, 204, 0.18);
 }
 
 /* ========================= 重置 ========================= */
@@ -189,6 +260,63 @@ ul, ol { margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ========================= 主题切换动效 =========================
+   由 js/store.js 的 applyTheme / applyAccent 驱动：
+   - 支持 View Transitions + @property：旧画面定格垫底，新画面用径向渐变软边蒙版从点击处绽开；
+     --vt-x / --vt-y（圆心）与 --vt-r-end（半径终点，按到最远屏幕角动态计算）由 JS 写到 <html> 行内样式。
+   - 实心区到 78% 才开始渐隐（柔边带约 100–160px），不会出现半屏灰雾；0.86s 慢起—加速—长尾收束。
+   - 不支持时退回 html.theme-fade 的 0.58s 全页颜色过渡；prefers-reduced-motion 由 JS 直接切换。 */
+
+@property --vt-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes vt-theme-bloom {
+  from { --vt-r: 0px; }
+  to   { --vt-r: var(--vt-r-end, 160vmax); }
+}
+
+/* 关掉浏览器默认的交叉淡入淡出：新画面叠在旧画面上，靠蒙版逐渐露出 */
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.vt-theme::view-transition-old(root) { z-index: 1; }
+html.vt-theme::view-transition-new(root) {
+  z-index: 2;
+  -webkit-mask-image: radial-gradient(circle var(--vt-r) at var(--vt-x, 50%) var(--vt-y, 50%),
+    #000 0%, #000 78%, rgba(0, 0, 0, .78) 88%, rgba(0, 0, 0, .34) 95%, transparent 100%);
+  mask-image: radial-gradient(circle var(--vt-r) at var(--vt-x, 50%) var(--vt-y, 50%),
+    #000 0%, #000 78%, rgba(0, 0, 0, .78) 88%, rgba(0, 0, 0, .34) 95%, transparent 100%);
+  animation: vt-theme-bloom 860ms cubic-bezier(.42, .03, .22, 1) both;
+}
+
+/* 过渡期间冻结元素自身的颜色过渡：新画面快照直接是最终主题色，不会拍到「过渡到一半」的中间态 */
+html.vt-theme,
+html.vt-theme *,
+html.vt-theme *::before,
+html.vt-theme *::after {
+  transition: none !important;
+}
+
+/* 降级：浏览器不支持 View Transitions / @property 时，临时给整页颜色加 0.58s 过渡 */
+html.theme-fade,
+html.theme-fade *,
+html.theme-fade *::before,
+html.theme-fade *::after {
+  transition: background-color 580ms var(--ease-out),
+              color 580ms var(--ease-out),
+              border-color 580ms var(--ease-out),
+              outline-color 580ms var(--ease-out),
+              fill 580ms var(--ease-out),
+              stroke 580ms var(--ease-out),
+              box-shadow 580ms var(--ease-out) !important;
 }

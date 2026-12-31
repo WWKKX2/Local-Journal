@@ -366,11 +366,30 @@ export function downloadBlob(filename, blob) {
 
 /* ========================= 颜色（标签色） ========================= */
 
-const TAG_COLORS = ['#007AFF', '#AF52DE', '#FF9500', '#34C759',
-                    '#FF2D55', '#5AC8FA', '#FFCC00', '#8E8E93'];
+/* 标签色：纸感降饱和的一组，亮暗主题下都耐看（哈希取色逻辑不变） */
+const TAG_COLORS = ['#0E7466', '#9A4FCB', '#C77E23', '#3E8E5A',
+                    '#C2452D', '#2F5D8A', '#B08900', '#7A756E'];
 
 export function colorForTag(tag) {
   let h = 0;
   for (let i = 0; i < tag.length; i++) h = (h * 31 + tag.charCodeAt(i)) >>> 0;
   return TAG_COLORS[h % TAG_COLORS.length];
+}
+
+/* ========================= 作者主页 ========================= */
+
+export const AUTHOR_URL = 'https://github.com/WWKKX2';
+
+/**
+ * 打开作者主页。
+ * exe 宿主里 window.__wbOpenAuthor 由 Go 外壳绑定（ShellExecuteW → 系统默认浏览器打开，
+ * 不在 WebView2 里弹 _blank 小窗、也不把当前页面导航走）；
+ * 浏览器里则新标签页打开。
+ */
+export function openAuthorPage(e) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  try {
+    if (typeof window.__wbOpenAuthor === 'function') { window.__wbOpenAuthor(); return; }
+  } catch { /* 壳层调用失败时继续走浏览器路径 */ }
+  window.open(AUTHOR_URL, '_blank', 'noopener,noreferrer');
 }

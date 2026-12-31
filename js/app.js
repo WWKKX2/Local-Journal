@@ -3,7 +3,7 @@
    引导流程 → 存储装配 → 挂载各模块 → 事件编排 → 全局快捷键
    ========================================================================== */
 
-import { state, bus, EV, applyTheme } from './store.js';
+import { state, bus, EV, applyTheme, applyAccent } from './store.js';
 import { Storage } from './storage.js';
 import { Library } from './library.js';
 import { Editor } from './editor.js';
@@ -14,11 +14,12 @@ import { Settings } from './settings.js';
 import { Versions } from './versions.js';
 import { BigCalendar } from './bigcalendar.js';
 import { Split } from './split.js';
+import { Fx } from './fx.js';
 import { openTemplatePicker } from './templates.js';
 import { exportEntryMarkdown, exportEntryHTML } from './transfer.js';
 import { findByTitle } from './search.js';
-import { icon } from './icons.js';
-import { el, clamp, toISODate } from './utils.js';
+import { icon, iconFilled } from './icons.js';
+import { el, clamp, toISODate, AUTHOR_URL, openAuthorPage } from './utils.js';
 import { toast, confirmDialog, closePopover } from './dialogs.js';
 import { LLM } from './llm.js';
 import { Weight } from './weight-store.js';
@@ -30,6 +31,9 @@ import { polishEntry, suggestTitleForEntry, aiReady } from './ai-actions.js';
 
 async function boot() {
   applyTheme(readCachedTheme());
+  applyAccent(readCachedAccent());
+  // 动效引擎只挂一次（内部有 mounted 守卫），欢迎屏与主界面共用
+  Fx.mount();
 
   // 从 IndexedDB 读回 AI 配置（含 API Key）。失败不影响主流程：
   // 隐私模式 / 老浏览器下 IndexedDB 不可用，AI 功能降级为「本次会话内有效」。
@@ -53,6 +57,14 @@ function cacheTheme(pref) {
   try { localStorage.setItem('journal:theme', pref); } catch { /* 忽略 */ }
 }
 
+function readCachedAccent() {
+  try { return localStorage.getItem('journal:accent') || 'teal'; } catch { return 'teal'; }
+}
+
+function cacheAccent(id) {
+  try { localStorage.setItem('journal:accent', id); } catch { /* 忽略 */ }
+}
+
 /* ========================= 欢迎屏 ========================= */
 
 function renderWelcome(reason) {
@@ -65,7 +77,7 @@ function renderWelcome(reason) {
 
   if (reason === 'permission') {
     actions.append(el('button', {
-      class: 'btn btn--primary btn--block', type: 'button',
+      class: 'btn btn--primary btn--block', type: 'button', dataset: { magnet: '' },
       html: icon('folderOpen', 16) + `<span>继续使用「${Storage.pendingHandle?.name || '上次的日记库'}」</span>`,
       onclick: async (e) => {
         const btn = e.currentTarget;
@@ -82,6 +94,7 @@ function renderWelcome(reason) {
     actions.append(el('button', {
       class: reason === 'permission' ? 'btn btn--block' : 'btn btn--primary btn--block',
       type: 'button',
+      dataset: reason === 'permission' ? {} : { magnet: '' },
       html: icon('folder', 16) + '<span>选择本地文件夹作为日记库</span>',
       onclick: async (e) => {
         const btn = e.currentTarget;
@@ -110,18 +123,30 @@ function renderWelcome(reason) {
     ['数据自持', '文件在你的文件夹里'],
   ];
 
-  w.append(el('div', { class: 'welcome__card' }, [
-    el('div', { class: 'welcome__mark', html: icon('feather', 32) }),
+  w.append(el('div', { class: 'welcome__card', dataset: { tilt: 'hero', magnetZone: '' } }, [
+    el('div', { class: 'welcome__mark', html: icon('feather', 30) }),
+    el('div', { class: 'welcome__seal', text: '私記', 'aria-hidden': 'true' }),
+    el('div', { class: 'welcome__kicker', text: '本地 · 私有 · MARKDOWN' }),
     el('h1', { class: 'welcome__title', text: '日记' }),
     el('p', { class: 'welcome__desc', text: '完全运行在浏览器里的本地 Markdown 日记本。没有账号，没有云端，没有后端——你的日记就是你自己文件夹里的几个 .md 文件。' }),
     actions,
-    el('div', { class: 'welcome__facts' }, facts.map(([t, d]) => el('div', {}, [
+    el('div', { class: 'welcome__facts' }, facts.map(([t, d], i) => el('div', {
+      class: 'welcome__fact', style: `--i:${i}`,
+    }, [
+      el('div', { class: 'welcome__fact-idx', text: `0${i + 1}` }),
       el('div', { class: 'welcome__fact-title', text: t }),
       el('div', { class: 'welcome__fact-desc', text: d }),
     ]))),
     fsOk ? null : el('div', { class: 'welcome__warn', text: '当前浏览器不支持 File System Access API（Firefox / Safari 均不支持），因此无法直接读写本地文件夹。建议改用 Chrome 或 Edge 打开本页面，以获得完整的本地落盘体验；临时试用模式的数据在关闭页面后即消失，请务必用「导出 zip」备份。' }),
     el('div', { class: 'welcome__warn', style: 'background:var(--bg-hover);color:var(--text-3)' }, [
       el('div', { text: '提示：若用 file:// 直接双击打开，ES Modules 会被浏览器 CORS 策略拦截。请在项目目录下执行 `python -m http.server 8000`，再访问 http://localhost:8000 。' }),
+    ]),
+    el('div', { class: 'welcome__author' }, [
+      el('a', {
+        class: 'welcome__author-link', href: AUTHOR_URL, target: '_blank', rel: 'noopener noreferrer',
+        title: '作者主页 · GitHub', onclick: openAuthorPage,
+        html: iconFilled('github', 14) + '<span>GitHub · WWKKX2</span>',
+      }),
     ]),
   ]));
 }
@@ -141,6 +166,8 @@ async function start() {
   const prefs = Library.config.prefs || {};
   applyTheme(prefs.theme || 'system');
   cacheTheme(prefs.theme || 'system');
+  applyAccent(prefs.accent || 'teal');
+  cacheAccent(state.accent);
   document.documentElement.style.setProperty('--content-size', `${prefs.fontSize || 17}px`);
   if (prefs.sidebarWidth) document.documentElement.style.setProperty('--sidebar-w', `${prefs.sidebarWidth}px`);
   if (prefs.listWidth) document.documentElement.style.setProperty('--list-w', `${prefs.listWidth}px`);
@@ -259,6 +286,7 @@ function wire() {
 
   // 主题偏好同步到 localStorage（防闪白用）
   bus.on(EV.CONFIG, () => cacheTheme(state.theme));
+  bus.on(EV.CONFIG, () => cacheAccent(state.accent));
 
   // 切换/关闭页面前尽量落盘
   document.addEventListener('visibilitychange', () => { if (document.hidden) Editor.flush(); });

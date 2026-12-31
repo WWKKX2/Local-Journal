@@ -3,13 +3,13 @@
    日记库 / 外观 / 写作目标 / 快捷键 / 危险操作 / 关于
    ========================================================================== */
 
-import { state, bus, EV, applyTheme } from './store.js';
+import { state, bus, EV, applyTheme, applyAccent, ACCENTS } from './store.js';
 import { Library } from './library.js';
 import { Storage } from './storage.js';
 import { Editor } from './editor.js';
 import { Split } from './split.js';
-import { icon } from './icons.js';
-import { el } from './utils.js';
+import { icon, iconFilled } from './icons.js';
+import { el, AUTHOR_URL, openAuthorPage } from './utils.js';
 import { openModal, confirmDialog, toast } from './dialogs.js';
 import { buildShortcutSection } from './shortcut-panel.js';
 import { Weight } from './weight-store.js';
@@ -110,12 +110,29 @@ function fill(host, modal) {
     themeSeg.append(el('button', {
       class: 'segmented__item' + (state.theme === o.id ? ' is-active' : ''),
       type: 'button', dataset: { t: o.id }, text: o.label,
-      onclick: async () => {
-        applyTheme(o.id);
-        prefs.theme = o.id;
-        await Library.saveConfig();
+      onclick: async (e) => {
         for (const b of themeSeg.querySelectorAll('.segmented__item')) b.classList.toggle('is-active', b.dataset.t === o.id);
+        applyTheme(o.id, e);
+        prefs.theme = o.id;
         bus.emit(EV.CONFIG);
+        await Library.saveConfig();
+      },
+    }));
+  }
+
+  /* 强调色：黛青 / 琥珀 / 藏蓝，三套主题与亮暗正交 */
+  const accentSeg = el('div', { class: 'segmented' });
+  for (const a of ACCENTS) {
+    accentSeg.append(el('button', {
+      class: 'segmented__item' + (state.accent === a.id ? ' is-active' : ''),
+      type: 'button', dataset: { accent: a.id },
+      html: `<span class="swatch swatch--${a.id}"></span><span>${a.label}</span>`,
+      onclick: async (e) => {
+        for (const b of accentSeg.querySelectorAll('.segmented__item')) b.classList.toggle('is-active', b.dataset.accent === a.id);
+        applyAccent(a.id, e);
+        prefs.accent = a.id;
+        bus.emit(EV.CONFIG);
+        await Library.saveConfig();
       },
     }));
   }
@@ -149,6 +166,7 @@ function fill(host, modal) {
 
   host.append(section('外观', [
     settingRow('主题', '深色 / 浅色 / 跟随系统', themeSeg),
+    settingRow('强调色', '黛青 / 琥珀 / 藏蓝，三套主题任选', accentSeg),
     settingRow('正文字号', '编辑区与预览区同步生效', el('div', { class: 'row', style: 'gap:8px' }, [sizeInput, sizeLabel])),
     settingRow('分屏比例', '编辑区占的宽度；窄屏会自动改为上下堆叠', el('div', { class: 'row', style: 'gap:8px' }, [splitInput, splitLabel])),
   ]));
@@ -209,6 +227,14 @@ function fill(host, modal) {
         el('div', { text: '不依赖任何后端服务。所有数据都是你本地文件夹里的明文 Markdown 文件，随时可以带走。' }),
         el('div', { text: '默认不发起任何网络请求；只有你主动启用上面的「AI 助手」后，应用才会按你的配置访问接口。' }),
         el('div', { style: 'margin-top:8px;font-size:12px;color:var(--text-3)', text: '依赖：fflate（本地打包，用于 zip 导入导出）· 图标与 Markdown 渲染均为手写实现' }),
+        el('div', { style: 'margin-top:10px;padding-top:10px;border-top:1px solid var(--divider);display:flex;align-items:center;gap:6px' }, [
+          el('span', { style: 'display:inline-flex;color:var(--text-3)', html: iconFilled('github', 14) }),
+          el('a', {
+            href: AUTHOR_URL, target: '_blank', rel: 'noopener noreferrer', onclick: openAuthorPage,
+            style: 'display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:500',
+            html: '<span>github.com/WWKKX2</span>' + icon('external', 12),
+          }),
+        ]),
       ]),
     ]),
   ]));
