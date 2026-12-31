@@ -12,6 +12,9 @@
 *.yaml   text
 *.svg    text
 *.txt    text
+*.go     text
+*.mod    text
+*.sum    text
 
 # Windows 批处理必须是 CRLF：cmd.exe 解析 LF-only 的 if 块 / goto 标签会出错
 *.cmd    text eol=crlf
@@ -29,6 +32,8 @@
 *.woff   binary
 *.woff2  binary
 *.ttf    binary
+*.exe    binary
+*.syso   binary
 
 # 让 GitHub 语言统计正确识别项目构成
 *.js     linguist-language=JavaScript

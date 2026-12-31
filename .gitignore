@@ -54,3 +54,19 @@ icon/
 
 # ---- 本地工具元数据 ----
 .workbuddy-ai/
+
+# ---- Windows 单文件 exe：走 GitHub Releases / 本地构建分发，不入库（与 WKX2's MBTI 同策略） ----
+/Local-Journal.exe
+/pack/wv.log
+
+# ---- 本地验证残留 / 旧快照（不入库） ----
+/_edge_profile/
+/_cdp_shot.mjs
+/_console*.txt
+/_preview_tmp.html
+/Local-Journal-发布包/
+/docs/Agent工作要求.md
+
+# ---- 预览图：只收录文档里引用到的「写意档」实拍图 ----
+/docs/preview/*
+!/docs/preview/xieyi-*.png
