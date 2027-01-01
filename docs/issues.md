@@ -3,16 +3,16 @@
 本文记录当前版本已知的问题、待优化项以及后续计划新增的功能，供迭代排期参考。
 状态标记：✅ 已修复 · 🚧 处理中 · ⬜ 待处理
 
-## 当前状态（2026-12-31）
+## 当前状态（2027-01-02）
 
 | 项 | 状态 |
 |---|---|
-| 版本 | `1.2.0`（`package.json` / `pack/winres/winres.json` 同步）；`CHANGELOG.md` 的 `[1.2.0] - 2026-12-31` 已发布：体重记录 / AI 助手 / 快捷键自定义 / 分栏比例 / 心情趋势图、墨与纸写意档、主题切换动效、作者主页、Windows 单文件 exe |
+| 版本 | `1.2.1`（`package.json` / `pack/winres/winres.json` 同步）；`CHANGELOG.md` 的 `[1.2.1] - 2027-01-02`：应用图标改用界面同款「墨色方章」（墨方章 + 纸色羽毛笔 + 朱砂角印），exe 资源改为 16/24/32/48/64/128/256 七档尺寸一并嵌入 |
 | 代码规模 | 34 个 JS 模块（`js/` 32 个 + `adapters/` 2 个）、5 个 CSS 文件、3 个测试脚本 |
 | 测试 | `npm test` 全绿，共 **865 项**（syntax 118 + smoke 536 + dom 211） |
 | 硬约束 | 零网络 / 零构建 / 零依赖审计全部通过；唯一联网豁免 `js/llm.js`（1 处，授权额度 == 实际用量） |
 | 进行中 | 无 🚧 项；⬜ 遗留与待办见第五、六、七节 |
-| 最近变更 | 新增主题切换柔边绽放动效（View Transitions 径向渐变蒙版，含 0.58s 降级与 reduced-motion 直切）与作者主页入口（`https://github.com/WWKKX2`：欢迎屏 / 侧栏 / 设置关于，exe 走 `__wbOpenAuthor`）；Windows 单文件 exe 外壳（`pack/` + `build.bat` → `Local-Journal.exe`，仿 macOS 标题栏，固定端口 47823–47826 保住日记库句柄）；修复 `idb.js` 空库误判「待重新授权」；墨与纸视觉升级到「写意档」（见第四节） |
+| 最近变更 | 应用图标改用界面同款「墨色方章」并重编 exe（v1.2.1，七档尺寸资源）；更早：新增主题切换柔边绽放动效（View Transitions 径向渐变蒙版，含 0.58s 降级与 reduced-motion 直切）与作者主页入口（`https://github.com/WWKKX2`：欢迎屏 / 侧栏 / 设置关于，exe 走 `__wbOpenAuthor`）；Windows 单文件 exe 外壳（`pack/` + `build.bat` → `Local-Journal.exe`，仿 macOS 标题栏，固定端口 47823–47826 保住日记库句柄）；修复 `idb.js` 空库误判「待重新授权」；墨与纸视觉升级到「写意档」（见第四节） |
 
 ## 一、Markdown 编辑器
 

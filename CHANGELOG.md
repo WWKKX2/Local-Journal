@@ -7,6 +7,19 @@
 
 ## [未发布]
 
+## [1.2.1] - 2027-01-02
+
+### 视觉 · 应用图标改用界面同款「墨色方章」
+
+- 应用图标不再另画插画，直接沿用界面里的品牌章（侧栏 `.sidebar__brand-mark` / 欢迎屏 `.welcome__mark`）：
+  墨色方章 `#211D19` + 纸色羽毛笔 `#F6F3EE`（`icon('feather')` 同一条路径，stroke 1.8 → 2.0）+ 右下角朱砂角印 `#C2452D`
+- 按 64px 品牌章等比放大到 1024 画布并做图标级微调：字形 30/64 → 0.52、线宽略加粗，角印描边减薄、角印略收；
+  另加一圈 30% 暖白细边（`rgba(246,243,238,.30)`），在深色任务栏上也能看出方章轮廓
+- 源文件：`icon/app-icon.svg`（1024 矢量）→ `icon/app-icon-1024.png`、`icon/app-icon.ico`（16–256 七档）；
+  `pack/winres/winres.json` 的 `RT_GROUP_ICON` 由单档 `app-256.png` 改为 16/24/32/48/64/128/256
+  七档 PNG 一并嵌入（`pack/winres/app-*.png`）；已重新生成 `rsrc_windows_amd64.syso` 并重编 `Local-Journal.exe`
+- 上一版橙底笔记本插画 `icon/图标设计.*` 原样保留；对比图：`docs/preview/icon-redesign.png`
+
 ## [1.2.0] - 2026-12-31
 
 ### 视觉 · 墨与纸「写意档」

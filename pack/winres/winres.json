@@ -1,26 +1,26 @@
 {
   "RT_GROUP_ICON": {
     "#1": {
-      "0000": ["app-256.png"]
+      "0000": ["app-16.png", "app-24.png", "app-32.png", "app-48.png", "app-64.png", "app-128.png", "app-256.png"]
     }
   },
   "RT_VERSION": {
     "#1": {
       "0000": {
         "fixed": {
-          "file_version": "1.2.0.0",
-          "product_version": "1.2.0.0"
+          "file_version": "1.2.1.0",
+          "product_version": "1.2.1.0"
         },
         "info": {
           "0409": {
             "CompanyName": "WWKKX2",
             "FileDescription": "日记 · 本地 Markdown 日记",
-            "FileVersion": "1.2.0",
+            "FileVersion": "1.2.1",
             "InternalName": "Local-Journal",
             "LegalCopyright": "MIT License Copyright (c) 2026 WWKKX2",
             "OriginalFilename": "Local-Journal.exe",
             "ProductName": "日记 · Local Journal",
-            "ProductVersion": "1.2.0"
+            "ProductVersion": "1.2.1"
           }
         }
       }

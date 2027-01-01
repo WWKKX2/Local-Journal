@@ -190,6 +190,9 @@ http://127.0.0.1:8000
   单实例：重复双击只把已有窗口拉到前台；关窗即退，不残留 `msedgewebview2` 进程。
 - **源码与构建**：`pack/`（`main.go`、`titlebar.go`、`titlebar_inject.js`、`winres/`）；改完代码执行 `build.bat`
   即可同步站点到 `pack/dist` → 生成图标 / manifest 资源 → 编译出 `Local-Journal.exe`（需要 Go 1.22+）。
+- **应用图标**：与界面品牌章同款「墨色方章 + 纸色羽毛笔 + 朱砂角印」，源文件 `icon/app-icon.svg`
+  （另有 `app-icon-1024.png`、`app-icon.ico` 16–256）；exe 资源由 `pack/winres/winres.json` 引用
+  `app-16/24/32/48/64/128/256.png` 七档尺寸一并嵌入。
 
 > 若 exe 所在目录带受限 ACL（例如部分位于 `D:\AI\...` 的项目目录），WebView2 子进程会被一起降权而无法启动，
 > 程序会弹窗提示把 exe 复制到桌面 / 文档等普通文件夹后再双击。

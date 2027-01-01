@@ -1,6 +1,6 @@
 {
   "name": "local-journal",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "纯前端、零后端、零网络请求的本地 Markdown 日记本。数据是你自己文件夹里的明文 .md 文件。",
   "type": "module",
